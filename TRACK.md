@@ -77,7 +77,15 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 |----|------|--------|----------|------|
 | T9.1 | Server smoke test (health + engine recipe + stale + validator) | DONE | server/src/trial-smoke.test.ts 4/4 | 2026-10-31 |
 | T9.2 | Dev trial E2E (app :5174 + serve.ts :3000 + proxy recipe) | DONE | 5173 milik idaman-jr → brewassist pindah 5174; sweet 225ml via /api/recipe | 2026-10-31 |
-| T9.3 | Commit trial artifacts + stop dev servers | TODO | - | - |
+| T9.3 | Commit trial artifacts + stop dev servers | DONE | superseded: waves 10-13 committed (af10ee3/a7f4dcf/c74b0a5), no stray dev servers | 2026-11-04 |
+
+## Wave 14 — Next (TODO)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T14.1 | Supabase persist (ganti brews in-memory + hardware API) | TODO | - | - |
+| T14.2 | Click-map grinder (delta grind_um → klik per grinder) | TODO | seed B6 um_per_click ada, belum dipakai | - |
+| T14.3 | LLM prompt update (tahu 8 mode + ice_g/hot_ml) | TODO | - | - |
+| T14.4 | Admin panel (KB verify verified=false) | TODO | admin/ kosong | - |
 
 ## Wave 10 — Brew Mode Hot/Ice (P0.1-2)
 | ID | Task | Status | Evidence | Date |
