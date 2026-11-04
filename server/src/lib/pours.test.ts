@@ -36,4 +36,20 @@ describe('buildEngineRecipe deterministic pours', () => {
     const hotPoured = r.pours.slice(1).reduce((a, p) => a + p.grams, 0)
     expect(hotPoured).toBe(135)
   })
+
+  it('french-press single steep 4min, no bloom', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 91.5, brew_mode: 'french-press' })
+    expect(r.volume_ml).toBe(240)
+    expect(r.brew_mode).toBe('french-press')
+    expect(r.bloom_g).toBe(0)
+    expect(r.pours).toHaveLength(1)
+    expect(r.pours[0].method).toBe('immersion steep')
+    expect(r.total_ms).toBe(240000)
+  })
+
+  it('cold-brew 15g 1:10 -> 150ml, 14h steep', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 10, temp_c: 0, brew_mode: 'cold-brew' })
+    expect(r.volume_ml).toBe(150)
+    expect(r.total_ms).toBe(14 * 3600 * 1000)
+  })
 })

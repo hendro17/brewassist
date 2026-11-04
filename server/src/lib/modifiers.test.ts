@@ -56,4 +56,25 @@ describe('computeModifiers', () => {
     expect(hot.temp_c).toBe(91.5) // medium base, no altitude mod
     expect(ice.temp_c).toBe(92) // +1C clamped to medium cap max 92
   })
+
+  it('french-press fixes coarse grind, keeps axis ratio', () => {
+    const m = computeModifiers({ ...base, brew_mode: 'french-press' })
+    expect(m.brew_mode).toBe('french-press')
+    expect(m.grind_um).toBe(1000)
+    expect(m.ratio).toBe(16) // balance axis kept
+  })
+
+  it('cold-brew fixes coarse grind, ratio 1:10, no bloom/temp', () => {
+    const m = computeModifiers({ ...base, brew_mode: 'cold-brew' })
+    expect(m.grind_um).toBe(1100)
+    expect(m.ratio).toBe(10)
+    expect(m.bloom_mult).toBe(0)
+    expect(m.temp_c).toBe(0)
+  })
+
+  it('cold-drip medium-coarse 800, ratio 1:10', () => {
+    const m = computeModifiers({ ...base, brew_mode: 'cold-drip' })
+    expect(m.grind_um).toBe(800)
+    expect(m.ratio).toBe(10)
+  })
 })

@@ -87,6 +87,22 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 | T10.3 | Validator ice-split gate | DONE | validator.ts ice_split_ok, route derives from engine | 2026-11-04 |
 | T10.4 | Tests 59/59 + typecheck + graph low risk | DONE | vitest 13 files, detect-changes low | 2026-11-04 |
 
+## Wave 11 — P0 Lengkap: Immersion + Validator Aware (P0.3-4)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T11.1 | Selector 5 mode (hot/ice-flash/french-press/cold-brew/cold-drip) | DONE | Step1.vue 5 options | 2026-11-04 |
+| T11.2 | Engine immersion branch (press 4min, cold-brew 14h, drip 3.5h) | DONE | pours.ts buildImmersion, modifiers coarse fix + ratio 1:10 | 2026-11-04 |
+| T11.3 | Validator aware mode (skip bloom/temp cold, grind bands) | DONE | validator.ts cold 1:10-12 + grind bands | 2026-11-04 |
+| T11.4 | Tests 69/69 + typecheck + graph low | DONE | vitest 13 files, smoke press/brew e2e | 2026-11-04 |
+
+## Wave 12 — P1 Lengkap: Feedback Loop + Save Backend
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T12.1 | C7 suggestAdjust (under/over/weak/met) | DONE | adjust.ts + 4 tests | 2026-11-04 |
+| T12.2 | POST /api/brews persist + GET list | DONE | brews.ts in-memory + 4 tests (shortcut: Supabase later) | 2026-11-04 |
+| T12.3 | Step3 tune display + Apply & regenerate | DONE | Step3.vue adjust box + apply dose/regenerate | 2026-11-04 |
+| T12.4 | Tests 77/77 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
+
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.
 - CodeScene rules: `Herd/DeepEye-scanner-suite/.codescene/code-health-rules.json`.

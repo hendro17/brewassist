@@ -13,12 +13,20 @@ export function computeModifiers(i: any) {
   else if (i.altitude_masl >= 1200) { grind_um -= 30; bloom_s += 10 }
   else if (i.altitude_masl < 1000) { grind_um += 60; temp -= 1 }
 
-  if (age_days <= 7) { grind_um += 60; temp -= 1 }
+  // Brew mode routing (C6c). Cold/press use fixed coarse grind, no fresh-bean offset.
+  const brew_mode = ['hot', 'ice-flash', 'french-press', 'cold-brew', 'cold-drip'].includes(i.brew_mode) ? i.brew_mode : 'hot'
+  const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
+  const press = brew_mode === 'french-press'
+  const immersion = cold || press
+
+  if (age_days <= 7 && !immersion) { grind_um += 60; temp -= 1 }
 
   // Ice flash-chill (C6c): 40% ice + 60% hot, grind -0.5 finer, temp +1C.
   // shortcut: -30um ≈ half click; refine per-grinder when click map lands. Applied before roast-cap clamp.
-  const brew_mode = i.brew_mode === 'ice-flash' ? 'ice-flash' : 'hot'
   if (brew_mode === 'ice-flash') { grind_um -= 30; temp += 1 }
+  if (press) grind_um = 1000 // coarse immersion, steep 4min
+  if (brew_mode === 'cold-brew') grind_um = 1100 // coarse 1000-1200, 12-16h fridge
+  if (brew_mode === 'cold-drip') grind_um = 800 // medium-coarse 700-900, 3-4h tower
 
   const cap = roastCap[i.roast_level] ?? [88, 94]
   temp = Math.min(Math.max(temp, cap[0]), cap[1])
@@ -30,10 +38,16 @@ export function computeModifiers(i: any) {
   }
   const tg = axis[i.target] ?? axis.balance
 
+  // Cold immersion overrides ratio per C6c: cold brew/drip 1:10, french press keeps axis.
+  // Cold branch must ignore fresh-bean bloom override too (no bloom at all).
+  const ratio = cold ? 10 : tg.r
+
   // fresh <7d forces acid bloom 3x/45s override; peak uses axis rule with altitude offset kept
-  const bloom_mult = age_days <= 7 ? 3 : tg.b
-  if (age_days <= 7) bloom_s = 45
+  // Cold immersion has no bloom (validator skips, engine branch emits steep instead).
+  const bloom_mult = cold ? 0 : age_days <= 7 ? 3 : tg.b
+  if (cold) bloom_s = 0
+  else if (age_days <= 7) bloom_s = 45
   else bloom_s = Math.max(bloom_s, tg.s)
 
-  return { age_days, grind_um, temp_c: temp, bloom_mult, bloom_s, ratio: tg.r, brew_mode }
+  return { age_days, grind_um, temp_c: cold ? 0 : temp, bloom_mult, bloom_s, ratio, brew_mode }
 }

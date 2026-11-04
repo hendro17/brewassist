@@ -45,4 +45,20 @@ describe('validateRecipe KB gates', () => {
     const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'ice-flash', ice_split_ok: true } })
     expect(r.ok).toBe(true)
   })
+
+  it('accepts cold-brew 1:10 no bloom/temp', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 0, ratio: 10, bloom_mult: 0, bloom_s: 0, grind_um: 1100, brew_mode: 'cold-brew' } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects cold-brew wrong grind band', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 0, ratio: 10, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'cold-brew' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('cold-brew grind')
+  })
+
+  it('accepts french-press coarse 1000', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, grind_um: 1000, brew_mode: 'french-press' } })
+    expect(r.ok).toBe(true)
+  })
 })

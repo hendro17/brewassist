@@ -141,10 +141,10 @@ describe('Step3 save badge', () => {
   it('shows saved confirmation after save', async () => {
     const { default: Step3 } = await import('../pages/Step3.vue')
     const { el, cleanup } = mount(Step3)
-    expect(el.textContent).not.toContain('Saved locally')
+    expect(el.textContent).not.toContain('survives refresh')
     el.querySelector('button')!.click()
     await new Promise((r) => setTimeout(r, 0))
-    expect(el.textContent).toContain('Saved locally')
+    expect(el.textContent).toContain('survives refresh')
     cleanup()
   })
 })

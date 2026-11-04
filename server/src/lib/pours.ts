@@ -22,7 +22,10 @@ export function buildEngineRecipe(inputs: any, mods: any) {
   const dose_g = Number(inputs.dose_g ?? 15)
   const ratio = mods.ratio ?? 16
   const volume_ml = dose_g * ratio
-  const brew_mode = mods.brew_mode === 'ice-flash' ? 'ice-flash' : 'hot'
+  const brew_mode = ['ice-flash', 'french-press', 'cold-brew', 'cold-drip'].includes(mods.brew_mode) ? mods.brew_mode : 'hot'
+  if (brew_mode === 'french-press') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 240, note: 'steep 4min, break crust, no paper' })
+  if (brew_mode === 'cold-brew') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: 0, grind_um: mods.grind_um, brew_mode, steep_s: 14 * 3600, note: '12-16h fridge, no bloom, no temp' })
+  if (brew_mode === 'cold-drip') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: 0, grind_um: mods.grind_um, brew_mode, steep_s: 3.5 * 3600, note: '3-4h tower drip, separate branch' })
   // Flash-chill: total water same ratio, 40% ice in server + 60% hot pour.
   const ice_g = brew_mode === 'ice-flash' ? Math.round(volume_ml * 0.4) : 0
   const hot_ml = volume_ml - ice_g
@@ -63,5 +66,26 @@ export function buildEngineRecipe(inputs: any, mods: any) {
     pours,
     total_time: `${mm}:${ss}`,
     total_ms,
+  }
+}
+
+// Cold immersion branch (C6c): no bloom, no pour table — single steep step.
+function buildImmersion(o: { dose_g: number; ratio: number; volume_ml: number; temp_c: number; grind_um: number; brew_mode: string; steep_s: number; note: string }) {
+  const mm = String(Math.floor(o.steep_s / 3600)).padStart(2, '0')
+  const rest = o.steep_s % 3600
+  const ss = String(Math.floor(rest / 60)).padStart(2, '0')
+  return {
+    volume_ml: o.volume_ml,
+    temp_c: o.temp_c,
+    dose_g: o.dose_g,
+    ratio: o.ratio,
+    bloom_g: 0,
+    bloom_s: 0,
+    brew_mode: o.brew_mode,
+    ice_g: 0,
+    hot_ml: o.volume_ml,
+    pours: [{ step: 0, t_ms: 0, grams: o.volume_ml, method: 'immersion steep', agitation: 'none', note: o.note }],
+    total_time: `${mm}:${ss}`,
+    total_ms: o.steep_s * 1000,
   }
 }

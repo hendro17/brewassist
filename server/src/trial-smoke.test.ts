@@ -55,4 +55,20 @@ describe('trial smoke (no LLM key)', () => {
     expect(data.recipe.ice_g).toBe(90)
     expect(data.recipe.hot_ml).toBe(135)
   })
+
+  it('cold-brew end-to-end: 150ml steep, status engine-only', async () => {
+    const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'cold-brew' })
+    expect(status).toBe(200)
+    expect(data.recipe.brew_mode).toBe('cold-brew')
+    expect(data.recipe.volume_ml).toBe(150)
+    expect(data.recipe.pours[0].method).toBe('immersion steep')
+  })
+
+  it('french-press end-to-end: 240ml single steep', async () => {
+    const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'french-press' })
+    expect(status).toBe(200)
+    expect(data.recipe.brew_mode).toBe('french-press')
+    expect(data.recipe.volume_ml).toBe(240)
+    expect(data.recipe.pours).toHaveLength(1)
+  })
 })

@@ -35,7 +35,7 @@
       <fieldset class="border rounded-lg p-4 space-y-2">
         <legend class="font-bold px-1">Goal — Result & Expectation Flavour</legend>
         <label for="f-brew-mode">Brew mode</label>
-        <UiSelect id="f-brew-mode" label="Brew mode" v-model="f.brew_mode" :options="['hot','ice-flash']" />
+        <UiSelect id="f-brew-mode" label="Brew mode" v-model="f.brew_mode" :options="['hot','ice-flash','french-press','cold-brew','cold-drip']" />
         <label for="f-target" class="mt-2 block">Target</label>
         <UiSelect id="f-target" label="Target" v-model="f.target" :options="['acid','sweet','balance','body','complex','clean']" />
         <label for="f-dose" class="mt-2 block">Dose g</label>
