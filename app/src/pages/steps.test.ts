@@ -130,6 +130,42 @@ describe('Step2 gen errors', () => {
     expect(el.textContent).toContain('Brew timer')
     cleanup()
   })
+
+  it('flags restored recipe as stale until regenerate', async () => {
+    localStorage.setItem('brewassist-state', JSON.stringify({ inputs: {}, recipe: { recipe: { pours: [] } }, feedback: null }))
+    const { useBrewStore } = await import('../stores/brew')
+    useBrewStore().loadSaved()
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const { el, cleanup } = mount(Step2)
+    expect(el.textContent).toContain('Stale recipe')
+    cleanup()
+  })
+
+  it('clears stale recipe', async () => {
+    localStorage.setItem('brewassist-state', JSON.stringify({ inputs: {}, recipe: { recipe: { pours: [] } }, feedback: null }))
+    const { useBrewStore } = await import('../stores/brew')
+    useBrewStore().loadSaved()
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const { el, cleanup } = mount(Step2)
+    const clear = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Clear stale'))
+    clear!.click()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(el.textContent).not.toContain('Stale recipe')
+    cleanup()
+  })
+
+  it('shows abort message on timeout', async () => {
+    const err = new Error('recipe timeout after 90s')
+    err.name = 'AbortError'
+    vi.stubGlobal('fetch', vi.fn(async () => { throw err }))
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const { el, cleanup } = mount(Step2)
+    const btns = [...el.querySelectorAll('button')]
+    btns[0].click()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(el.textContent).toContain('recipe timeout')
+    cleanup()
+  })
 })
 
 describe('Step3 save badge', () => {

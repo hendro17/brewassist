@@ -121,6 +121,13 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 | T13.5 | Validator bands moka/tubruk + no-bloom skip | DONE | validator.ts 3 bands | 2026-11-04 |
 | T13.6 | Tests 89/89 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
 
+## Wave 15 — Step2 Stale/Timeout Fix
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T15.1 | Stale badge + Clear stale recipe | DONE | Step2.vue fresh flag + clearRecipe store | 2026-11-04 |
+| T15.2 | Explicit 90s AbortController timeout | DONE | Step2.vue ctrl+generating state | 2026-11-04 |
+| T15.3 | Tests 92/92 + typecheck + graph low | DONE | steps.test.ts 3 tests baru | 2026-11-04 |
+
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.
 - CodeScene rules: `Herd/DeepEye-scanner-suite/.codescene/code-health-rules.json`.

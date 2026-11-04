@@ -26,6 +26,7 @@ export const useBrewStore = defineStore('brew', {
     setInputs(v: any) { this.inputs = v; this.step = 2; this.persist() },
     setRecipe(v: any) { this.recipe = v; this.persist() },
     setFeedback(v: any) { this.feedback = v; this.step = 3; this.persist() },
+    clearRecipe() { this.recipe = null; this.persist() },
     loadSaved() {
       const s = loadLs()
       this.inputs = s.inputs; this.recipe = s.recipe; this.feedback = s.feedback
