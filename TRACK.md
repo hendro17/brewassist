@@ -128,6 +128,15 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 | T15.2 | Explicit 90s AbortController timeout | DONE | Step2.vue ctrl+generating state | 2026-11-04 |
 | T15.3 | Tests 92/92 + typecheck + graph low | DONE | steps.test.ts 3 tests baru | 2026-11-04 |
 
+## Wave 16 — LLM Gateway Hang (response_format)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T16.1 | Hapus response_format json_object (gateway hang) | DONE | llm.ts, smoke: recipe-body 30s kosong | 2026-11-04 |
+| T16.2 | Timeout 60s→120s + max_tokens + raw-JSON prompt | DONE | llm.ts, hot LLM 18s status llm | 2026-11-04 |
+| T16.3 | parseRecipeJson strip markdown fence | DONE | llm.ts | 2026-11-04 |
+| T16.4 | llmShapeErrors sadar cold (temp 0) | DONE | recipe.ts brew_mode param | 2026-11-04 |
+| T16.5 | Tests 92/92 + typecheck | DONE | vitest 15 files | 2026-11-04 |
+
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.
 - CodeScene rules: `Herd/DeepEye-scanner-suite/.codescene/code-health-rules.json`.

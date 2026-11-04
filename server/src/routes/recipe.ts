@@ -36,10 +36,15 @@ function fmtTotal(ms: number): string {
   return `${mm}:${ss}`
 }
 
-function llmShapeErrors(llm: any): string[] {
+function llmShapeErrors(llm: any, brew_mode: string): string[] {
   const errs: string[] = []
+  const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
   if (typeof llm.volume_ml !== 'number' || !Number.isFinite(llm.volume_ml)) errs.push('llm volume_ml invalid')
-  if (typeof llm.temp_c !== 'number' || llm.temp_c < 88 || llm.temp_c > 94) errs.push('llm temp_c out of 88-94')
+  if (cold) {
+    if (llm.temp_c !== 0) errs.push('llm temp_c must be 0 for cold immersion')
+  } else if (typeof llm.temp_c !== 'number' || llm.temp_c < 88 || llm.temp_c > 94) {
+    errs.push('llm temp_c out of 88-94')
+  }
   if (!Array.isArray(llm.pours) || llm.pours.length === 0) errs.push('llm pours empty')
   else {
     let prev = -1
@@ -75,7 +80,7 @@ async function handleLlm(c: any, body: any, mods: any, engine: any) {
         rule_version: RULE_VERSION,
       })
     }
-    const shapeErrs = llmShapeErrors(llm)
+    const shapeErrs = llmShapeErrors(llm, mods.brew_mode)
     if (shapeErrs.length > 0) {
       return c.json({
         recipe: { ...engine, mods, status: 'engine-fallback-llm-invalid', llm_error: shapeErrs },
