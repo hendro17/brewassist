@@ -79,6 +79,14 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 | T9.2 | Dev trial E2E (app :5174 + serve.ts :3000 + proxy recipe) | DONE | 5173 milik idaman-jr → brewassist pindah 5174; sweet 225ml via /api/recipe | 2026-10-31 |
 | T9.3 | Commit trial artifacts + stop dev servers | TODO | - | - |
 
+## Wave 10 — Brew Mode Hot/Ice (P0.1-2)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T10.1 | `brew_mode` selector Step1 (hot/ice-flash) | DONE | Step1.vue brew_mode dropdown, default hot | 2026-11-04 |
+| T10.2 | Engine flash-chill 60/40 + grind -30um + temp +1C | DONE | modifiers.ts brew_mode, pours.ts ice_g/hot_ml, smoke 225→90/135 | 2026-11-04 |
+| T10.3 | Validator ice-split gate | DONE | validator.ts ice_split_ok, route derives from engine | 2026-11-04 |
+| T10.4 | Tests 59/59 + typecheck + graph low risk | DONE | vitest 13 files, detect-changes low | 2026-11-04 |
+
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.
 - CodeScene rules: `Herd/DeepEye-scanner-suite/.codescene/code-health-rules.json`.

@@ -46,4 +46,14 @@ describe('computeModifiers', () => {
     const m = computeModifiers({ ...base, roast_level: 'light', altitude_masl: 1400, roast_date: '2026-10-01' })
     expect(m.temp_c).toBe(94) // 93.5 + 1 SHB clamped to cap 94
   })
+
+  it('ice-flash tags brew_mode, finer grind, +1C temp', () => {
+    const hot = computeModifiers({ ...base, altitude_masl: 1200, roast_date: '2026-10-01' })
+    const ice = computeModifiers({ ...base, altitude_masl: 1200, roast_date: '2026-10-01', brew_mode: 'ice-flash' })
+    expect(ice.brew_mode).toBe('ice-flash')
+    expect(hot.brew_mode).toBe('hot')
+    expect(ice.grind_um).toBe(hot.grind_um - 30)
+    expect(hot.temp_c).toBe(91.5) // medium base, no altitude mod
+    expect(ice.temp_c).toBe(92) // +1C clamped to medium cap max 92
+  })
 })

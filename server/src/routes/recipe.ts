@@ -112,7 +112,7 @@ export const recipe = new Hono().post('/', async (c) => {
   const body = await c.req.json()
   const mods = computeModifiers(body)
   const engine = buildEngineRecipe(body, mods)
-  const check = validateRecipe(body, { mods })
+  const check = validateRecipe(body, { mods: { ...mods, ice_split_ok: engine.ice_g + engine.hot_ml === engine.volume_ml } })
   if (!check.ok) return c.json({ error: check.errors }, 422)
   const stale = staleError(mods)
   if (stale) return c.json({ error: stale }, 422)

@@ -9,6 +9,9 @@ export function validateRecipe(input: any, recipe: any): { ok: boolean; errors: 
     { pass: m.bloom_mult >= 2 && m.bloom_mult <= 3, msg: `bloom ${m.bloom_mult}x out of 2-3x` },
     { pass: m.grind_um >= 300 && m.grind_um <= 1200, msg: `grind ${m.grind_um}um out of 300-1200` },
   ]
+  if (m.brew_mode === 'ice-flash') {
+    checks.push({ pass: m.ice_split_ok === true, msg: 'ice flash split must be 40% ice / 60% hot' })
+  }
   const errors = checks.filter((c) => !c.pass).map((c) => c.msg)
   return { ok: errors.length === 0, errors }
 }

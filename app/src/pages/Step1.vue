@@ -34,7 +34,9 @@
       </fieldset>
       <fieldset class="border rounded-lg p-4 space-y-2">
         <legend class="font-bold px-1">Goal — Result & Expectation Flavour</legend>
-        <label for="f-target">Target</label>
+        <label for="f-brew-mode">Brew mode</label>
+        <UiSelect id="f-brew-mode" label="Brew mode" v-model="f.brew_mode" :options="['hot','ice-flash']" />
+        <label for="f-target" class="mt-2 block">Target</label>
         <UiSelect id="f-target" label="Target" v-model="f.target" :options="['acid','sweet','balance','body','complex','clean']" />
         <label for="f-dose" class="mt-2 block">Dose g</label>
         <UiNumber id="f-dose" label="Dose g" v-model="f.dose_g" :min="1" :max="60" />
@@ -48,5 +50,5 @@ import { GRINDERS, WATERS, FILTERS, DRIPPERS, PROCESSES } from '../lib/hardware'
 import UiSelect from '../components/UiSelect.vue'
 import UiNumber from '../components/UiNumber.vue'
 const s = useBrewStore(); const r = useRouter()
-const f = reactive({ roastery:'', origin:'', origin_mode:'single', variety:'', altitude_masl:1400, process:'washed', roast_level:'medium', roast_date:'', dripper:'Hario V60', filter:'Cafec T-90', grinder:'1Zpresso J-Ultra', water_brand:'Aqua', target:'balance', dose_g:15 })
+const f = reactive({ roastery:'', origin:'', origin_mode:'single', variety:'', altitude_masl:1400, process:'washed', roast_level:'medium', roast_date:'', dripper:'Hario V60', filter:'Cafec T-90', grinder:'1Zpresso J-Ultra', water_brand:'Aqua', brew_mode:'hot', target:'balance', dose_g:15 })
 function next(){ s.setInputs({...f}); r.push('/s2') }</script>

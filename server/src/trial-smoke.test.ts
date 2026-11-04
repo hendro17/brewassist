@@ -46,4 +46,13 @@ describe('trial smoke (no LLM key)', () => {
     const { status } = await post('/api/recipe', { ...base, target: 'rocket-fuel' })
     expect([200, 422]).toContain(status) // balance fallback OR reject — never 500
   })
+
+  it('ice-flash end-to-end: 225ml split 90 ice / 135 hot', async () => {
+    const { status, data } = await post('/api/recipe', { ...base, target: 'sweet', brew_mode: 'ice-flash' })
+    expect(status).toBe(200)
+    expect(data.recipe.brew_mode).toBe('ice-flash')
+    expect(data.recipe.volume_ml).toBe(225)
+    expect(data.recipe.ice_g).toBe(90)
+    expect(data.recipe.hot_ml).toBe(135)
+  })
 })

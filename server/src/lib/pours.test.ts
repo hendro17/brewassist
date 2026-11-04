@@ -24,4 +24,16 @@ describe('buildEngineRecipe deterministic pours', () => {
     const r = buildEngineRecipe({ dose_g: 15, target: 'clean' }, { ...mods, ratio: 17 })
     expect(r.total_time).toMatch(/^\d{2}:\d{2}$/)
   })
+
+  it('ice-flash splits 40% ice / 60% hot, hot pours sum to hot_ml', () => {
+    const iceMods = { ...mods, ratio: 15, brew_mode: 'ice-flash' } // sweet 15g -> 225ml
+    const r = buildEngineRecipe({ dose_g: 15, target: 'sweet' }, iceMods)
+    expect(r.volume_ml).toBe(225)
+    expect(r.brew_mode).toBe('ice-flash')
+    expect(r.ice_g).toBe(90)
+    expect(r.hot_ml).toBe(135)
+    expect(r.pours[0].method).toBe('ice in server')
+    const hotPoured = r.pours.slice(1).reduce((a, p) => a + p.grams, 0)
+    expect(hotPoured).toBe(135)
+  })
 })

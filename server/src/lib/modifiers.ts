@@ -15,6 +15,11 @@ export function computeModifiers(i: any) {
 
   if (age_days <= 7) { grind_um += 60; temp -= 1 }
 
+  // Ice flash-chill (C6c): 40% ice + 60% hot, grind -0.5 finer, temp +1C.
+  // shortcut: -30um ≈ half click; refine per-grinder when click map lands. Applied before roast-cap clamp.
+  const brew_mode = i.brew_mode === 'ice-flash' ? 'ice-flash' : 'hot'
+  if (brew_mode === 'ice-flash') { grind_um -= 30; temp += 1 }
+
   const cap = roastCap[i.roast_level] ?? [88, 94]
   temp = Math.min(Math.max(temp, cap[0]), cap[1])
 
@@ -30,5 +35,5 @@ export function computeModifiers(i: any) {
   if (age_days <= 7) bloom_s = 45
   else bloom_s = Math.max(bloom_s, tg.s)
 
-  return { age_days, grind_um, temp_c: temp, bloom_mult, bloom_s, ratio: tg.r }
+  return { age_days, grind_um, temp_c: temp, bloom_mult, bloom_s, ratio: tg.r, brew_mode }
 }

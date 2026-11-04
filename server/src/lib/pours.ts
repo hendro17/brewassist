@@ -22,19 +22,26 @@ export function buildEngineRecipe(inputs: any, mods: any) {
   const dose_g = Number(inputs.dose_g ?? 15)
   const ratio = mods.ratio ?? 16
   const volume_ml = dose_g * ratio
-  const bloom_g = dose_g * mods.bloom_mult
+  const brew_mode = mods.brew_mode === 'ice-flash' ? 'ice-flash' : 'hot'
+  // Flash-chill: total water same ratio, 40% ice in server + 60% hot pour.
+  const ice_g = brew_mode === 'ice-flash' ? Math.round(volume_ml * 0.4) : 0
+  const hot_ml = volume_ml - ice_g
+  const bloom_g = Math.min(dose_g * mods.bloom_mult, hot_ml)
   const bloom_s = mods.bloom_s
   const axis = AXIS_POURS[inputs.target] ?? AXIS_POURS.balance
-  const rest_g = volume_ml - bloom_g
+  const rest_g = hot_ml - bloom_g
   const per = Math.round(rest_g / axis.n)
   const pours: Pour[] = []
+  if (brew_mode === 'ice-flash') {
+    pours.push({ step: 0, t_ms: 0, grams: ice_g, method: 'ice in server', agitation: 'none', note: `flash-chill ice ${ice_g}g (40%)` })
+  }
   let t = bloom_s * 1000
   // bloom is step 0 at t=0
   pours.push({ step: 0, t_ms: 0, grams: bloom_g, method: 'bloom center', agitation: 'swirl once', note: `bloom ${mods.bloom_mult}x/${bloom_s}s` })
   let acc = bloom_g
   for (let i = 1; i <= axis.n; i++) {
     const isLast = i === axis.n
-    const g = isLast ? volume_ml - acc : per
+    const g = isLast ? hot_ml - acc : per
     acc += g
     // 30s spacing between pours, deterministic
     t += 30000
@@ -50,6 +57,9 @@ export function buildEngineRecipe(inputs: any, mods: any) {
     ratio,
     bloom_g,
     bloom_s,
+    brew_mode,
+    ice_g,
+    hot_ml,
     pours,
     total_time: `${mm}:${ss}`,
     total_ms,

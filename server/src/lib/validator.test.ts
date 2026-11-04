@@ -34,4 +34,15 @@ describe('validateRecipe KB gates', () => {
     expect(r.ok).toBe(false)
     expect(r.errors[0]).toContain('grind')
   })
+
+  it('rejects ice-flash with broken split flag', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'ice-flash', ice_split_ok: false } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('ice flash split')
+  })
+
+  it('accepts ice-flash with ok split flag', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'ice-flash', ice_split_ok: true } })
+    expect(r.ok).toBe(true)
+  })
 })
