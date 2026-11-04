@@ -14,10 +14,10 @@ export function computeModifiers(i: any) {
   else if (i.altitude_masl < 1000) { grind_um += 60; temp -= 1 }
 
   // Brew mode routing (C6c). Cold/press use fixed coarse grind, no fresh-bean offset.
-  const brew_mode = ['hot', 'ice-flash', 'french-press', 'cold-brew', 'cold-drip'].includes(i.brew_mode) ? i.brew_mode : 'hot'
+  const brew_mode = ['hot', 'ice-flash', 'french-press', 'cold-brew', 'cold-drip', 'moka', 'tubruk', 'aeropress-ice'].includes(i.brew_mode) ? i.brew_mode : 'hot'
   const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
   const press = brew_mode === 'french-press'
-  const immersion = cold || press
+  const immersion = cold || press || brew_mode === 'moka' || brew_mode === 'tubruk' || brew_mode === 'aeropress-ice'
 
   if (age_days <= 7 && !immersion) { grind_um += 60; temp -= 1 }
 
@@ -27,6 +27,9 @@ export function computeModifiers(i: any) {
   if (press) grind_um = 1000 // coarse immersion, steep 4min
   if (brew_mode === 'cold-brew') grind_um = 1100 // coarse 1000-1200, 12-16h fridge
   if (brew_mode === 'cold-drip') grind_um = 800 // medium-coarse 700-900, 3-4h tower
+  if (brew_mode === 'moka') grind_um = 350 // fine 300-400, heat low, no bloom
+  if (brew_mode === 'tubruk') grind_um = 450 // fine-medium 400-500, boil pour, settle
+  if (brew_mode === 'aeropress-ice') { grind_um -= 30; temp += 1 } // flash variant: same ice offset as pour-over
 
   const cap = roastCap[i.roast_level] ?? [88, 94]
   temp = Math.min(Math.max(temp, cap[0]), cap[1])
@@ -36,15 +39,20 @@ export function computeModifiers(i: any) {
     balance: { r: 16, b: 2, s: 35 }, body: { r: 14, b: 2, s: 30 },
     complex: { r: 16, b: 3, s: 45 }, clean: { r: 17, b: 2.5, s: 40 },
   }
-  const tg = axis[i.target] ?? axis.balance
+  const tg = brew_mode === 'tubruk' && i.target === 'clean'
+    ? axis.balance // tubruk: clean disabled (no filter) → balance fallback
+    : brew_mode === 'moka' && !['body', 'balance'].includes(i.target)
+      ? axis.body // moka: 6-axis reduced to body/balance per C6c
+      : (axis[i.target] ?? axis.balance)
 
   // Cold immersion overrides ratio per C6c: cold brew/drip 1:10, french press keeps axis.
   // Cold branch must ignore fresh-bean bloom override too (no bloom at all).
   const ratio = cold ? 10 : tg.r
 
   // fresh <7d forces acid bloom 3x/45s override; peak uses axis rule with altitude offset kept
-  // Cold immersion has no bloom (validator skips, engine branch emits steep instead).
-  const bloom_mult = cold ? 0 : age_days <= 7 ? 3 : tg.b
+  // Cold/moka/tubruk have no bloom (validator skips, engine branch emits heat/steep instead).
+  const noBloom = cold || brew_mode === 'moka' || brew_mode === 'tubruk'
+  const bloom_mult = noBloom ? 0 : age_days <= 7 ? 3 : tg.b
   if (cold) bloom_s = 0
   else if (age_days <= 7) bloom_s = 45
   else bloom_s = Math.max(bloom_s, tg.s)

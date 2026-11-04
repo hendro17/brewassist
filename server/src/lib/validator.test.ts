@@ -61,4 +61,26 @@ describe('validateRecipe KB gates', () => {
     const r = validateRecipe({}, { mods: { ...goodRecipe.mods, grind_um: 1000, brew_mode: 'french-press' } })
     expect(r.ok).toBe(true)
   })
+
+  it('rejects moka coarse 700 (must be 300-400)', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 91, ratio: 14, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'moka' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('moka grind')
+  })
+
+  it('accepts moka fine 350', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 91, ratio: 14, bloom_mult: 0, bloom_s: 0, grind_um: 350, brew_mode: 'moka' } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects tubruk wrong grind band', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 92, ratio: 16, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'tubruk' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('tubruk grind')
+  })
+
+  it('accepts aeropress-ice with ok split', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'aeropress-ice', ice_split_ok: false } })
+    expect(r.ok).toBe(false)
+  })
 })

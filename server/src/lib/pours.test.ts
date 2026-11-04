@@ -52,4 +52,24 @@ describe('buildEngineRecipe deterministic pours', () => {
     expect(r.volume_ml).toBe(150)
     expect(r.total_ms).toBe(14 * 3600 * 1000)
   })
+
+  it('moka 5min heat-low steep, no bloom', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'body' }, { ratio: 14, temp_c: 91, brew_mode: 'moka' })
+    expect(r.volume_ml).toBe(210)
+    expect(r.bloom_g).toBe(0)
+    expect(r.total_ms).toBe(300000)
+  })
+
+  it('tubruk 4min settle steep', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 92, brew_mode: 'tubruk' })
+    expect(r.volume_ml).toBe(240)
+    expect(r.pours[0].method).toBe('immersion steep')
+  })
+
+  it('aeropress-ice 90s press over ice', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 92, brew_mode: 'aeropress-ice' })
+    expect(r.brew_mode).toBe('aeropress-ice')
+    expect(r.total_ms).toBe(90000)
+    expect(r.pours[0].note).toContain('press over')
+  })
 })

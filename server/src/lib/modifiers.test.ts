@@ -77,4 +77,24 @@ describe('computeModifiers', () => {
     expect(m.grind_um).toBe(800)
     expect(m.ratio).toBe(10)
   })
+
+  it('moka fine 350, no bloom, target forced body/balance', () => {
+    const m = computeModifiers({ ...base, target: 'acid', brew_mode: 'moka' })
+    expect(m.grind_um).toBe(350)
+    expect(m.bloom_mult).toBe(0)
+    expect(m.ratio).toBe(14) // acid forced to body axis
+    expect(m.brew_mode).toBe('moka')
+  })
+
+  it('tubruk fine-medium 450, clean falls back to balance', () => {
+    const m = computeModifiers({ ...base, target: 'clean', brew_mode: 'tubruk' })
+    expect(m.grind_um).toBe(450)
+    expect(m.ratio).toBe(16) // clean disabled, balance fallback
+  })
+
+  it('aeropress-ice shares ice offset, no bloom skip (steep branch)', () => {
+    const m = computeModifiers({ ...base, altitude_masl: 1200, roast_date: '2026-10-01', brew_mode: 'aeropress-ice' })
+    expect(m.brew_mode).toBe('aeropress-ice')
+    expect(m.grind_um).toBe(640) // 700-30 alt-30 ice
+  })
 })

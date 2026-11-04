@@ -103,6 +103,16 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 | T12.3 | Step3 tune display + Apply & regenerate | DONE | Step3.vue adjust box + apply dose/regenerate | 2026-11-04 |
 | T12.4 | Tests 77/77 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
 
+## Wave 13 — C6c Full Matrix (moka/tubruk/aeropress-ice)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T13.1 | Selector 8 mode | DONE | Step1.vue +aeropress-ice/moka/tubruk | 2026-11-04 |
+| T13.2 | Moka engine (fine 350, 5min, target body/balance) | DONE | modifiers+immersion branch, e2e 210ml | 2026-11-04 |
+| T13.3 | Tubruk engine (450, boil+settle, clean→balance) | DONE | modifiers+branch, e2e 240ml | 2026-11-04 |
+| T13.4 | Aeropress-ice (90s press over 40% ice, 2 filter) | DONE | steep branch + ice_split gate | 2026-11-04 |
+| T13.5 | Validator bands moka/tubruk + no-bloom skip | DONE | validator.ts 3 bands | 2026-11-04 |
+| T13.6 | Tests 89/89 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
+
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.
 - CodeScene rules: `Herd/DeepEye-scanner-suite/.codescene/code-health-rules.json`.

@@ -71,4 +71,18 @@ describe('trial smoke (no LLM key)', () => {
     expect(data.recipe.volume_ml).toBe(240)
     expect(data.recipe.pours).toHaveLength(1)
   })
+
+  it('moka end-to-end (target acid forced body): 210ml', async () => {
+    const { status, data } = await post('/api/recipe', { ...base, target: 'acid', brew_mode: 'moka' })
+    expect(status).toBe(200)
+    expect(data.recipe.brew_mode).toBe('moka')
+    expect(data.recipe.volume_ml).toBe(210)
+  })
+
+  it('tubruk end-to-end: 240ml settle', async () => {
+    const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'tubruk' })
+    expect(status).toBe(200)
+    expect(data.recipe.brew_mode).toBe('tubruk')
+    expect(data.recipe.pours[0].method).toBe('immersion steep')
+  })
 })

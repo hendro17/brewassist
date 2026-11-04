@@ -22,11 +22,19 @@ export function buildEngineRecipe(inputs: any, mods: any) {
   const dose_g = Number(inputs.dose_g ?? 15)
   const ratio = mods.ratio ?? 16
   const volume_ml = dose_g * ratio
-  const brew_mode = ['ice-flash', 'french-press', 'cold-brew', 'cold-drip'].includes(mods.brew_mode) ? mods.brew_mode : 'hot'
+  const brew_mode = ['ice-flash', 'aeropress-ice', 'french-press', 'cold-brew', 'cold-drip', 'moka', 'tubruk'].includes(mods.brew_mode) ? mods.brew_mode : 'hot'
   if (brew_mode === 'french-press') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 240, note: 'steep 4min, break crust, no paper' })
   if (brew_mode === 'cold-brew') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: 0, grind_um: mods.grind_um, brew_mode, steep_s: 14 * 3600, note: '12-16h fridge, no bloom, no temp' })
   if (brew_mode === 'cold-drip') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: 0, grind_um: mods.grind_um, brew_mode, steep_s: 3.5 * 3600, note: '3-4h tower drip, separate branch' })
-  // Flash-chill: total water same ratio, 40% ice in server + 60% hot pour.
+  if (brew_mode === 'moka') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 300, note: 'heat low, no bloom, body/balance only' })
+  if (brew_mode === 'tubruk') return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 240, note: 'boil pour, settle, no filter' })
+  if (brew_mode === 'aeropress-ice') {
+    // 2 paper filters, 1:30 steep, press over ice. Same 60/40 split as flash-chill.
+    const ice_g = Math.round(volume_ml * 0.4)
+    const hot_ml = volume_ml - ice_g
+    return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 90, note: `press over ${ice_g}g ice (40%), hot ${hot_ml}g, 2 paper filters` })
+  }
+  // Flash-chill + aeropress-ice share 60/40 split; aeropress variant handled above (steep branch).
   const ice_g = brew_mode === 'ice-flash' ? Math.round(volume_ml * 0.4) : 0
   const hot_ml = volume_ml - ice_g
   const bloom_g = Math.min(dose_g * mods.bloom_mult, hot_ml)
