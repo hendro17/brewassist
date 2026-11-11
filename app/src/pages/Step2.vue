@@ -83,7 +83,7 @@
         >
           <span class="font-mono tabular-nums text-stone-500 text-xs w-11 shrink-0">{{ fmt(p.t_ms) }}</span>
           <span class="flex-1">{{ stepLabel(p) }}</span>
-          <span v-if="isCurrent(p)" class="text-xs" aria-hidden="true">👈 next</span>
+          <span v-if="isCurrent(p)" class="text-xs" aria-hidden="true">on going</span>
         </li>
       </ol>
       <div class="flex gap-2 mt-3">

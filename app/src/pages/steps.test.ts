@@ -176,7 +176,7 @@ describe('Step2 gen errors', () => {
     await new Promise((r) => setTimeout(r, 50))
     const current = el.querySelector('[aria-current="step"]')
     expect(current?.textContent).toContain('bloom')
-    expect(current?.textContent).toContain('👈 next')
+    expect(current?.textContent).toContain('on going')
     const rows = [...el.querySelectorAll('ol li')]
     expect(rows.filter((li) => li.getAttribute('aria-current') === 'step')).toHaveLength(1)
     cleanup()
