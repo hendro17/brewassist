@@ -50,10 +50,39 @@ async function fetchReply(key: LlmKey, body: string): Promise<{ res: Response; l
 }
 
 async function extractText(res: Response): Promise<string> {
-  const data = (await res.json().catch(() => ({}))) as any
-  const text: string = data?.choices?.[0]?.message?.content ?? ''
+  const raw = await res.text().catch(() => '')
+  // SSE-tolerant: some local gateways stream (JSON + "data: [DONE]" trailer).
+  // Also merge delta chunks if the gateway streams multiple data: lines.
+  let text = ''
+  try {
+    const data = JSON.parse(raw)
+    text = data?.choices?.[0]?.message?.content ?? ''
+  } catch {
+    const chunks: string[] = []
+    for (const line of raw.split('\n')) {
+      const t = line.trim()
+      if (!t.startsWith('data:')) continue
+      const payload = t.slice(5).trim()
+      if (!payload || payload === '[DONE]') continue
+      try {
+        const d = JSON.parse(payload)
+        const c = d?.choices?.[0]?.delta?.content ?? d?.choices?.[0]?.message?.content ?? ''
+        if (c) chunks.push(c)
+      } catch { /* skip malformed chunk */ }
+    }
+    text = chunks.length > 0 ? chunks.join('') : (raw.match(/\{[\s\S]*?\}(?=\s*data:|\s*$)/)?.[0] ? extractFirstJsonContent(raw) : '')
+  }
   if (!text) throw new Error('LLM empty reply')
   return text
+}
+
+function extractFirstJsonContent(raw: string): string {
+  const m = raw.match(/\{[\s\S]*?\}(?=\s*data:|\s*$)/)
+  if (!m) return ''
+  try {
+    const data = JSON.parse(m[0])
+    return data?.choices?.[0]?.message?.content ?? ''
+  } catch { return '' }
 }
 
 export async function callBrewLlm(key: LlmKey, userPayload: unknown): Promise<{ text: string; latency_ms: number }> {

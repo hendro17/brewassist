@@ -38,10 +38,24 @@ export const keys = new Hono()
     } catch {
       return c.json({ valid: false, error: 'upstream unreachable' }, 502)
     }
-    const data = await res.json().catch(() => ({}))
-    const text: string = data?.choices?.[0]?.message?.content ?? ''
+    const raw = await res.text().catch(() => '')
+    // Local gateways (OpenRouter-local, ollama wrappers) may answer with an SSE
+    // stream (content-type text/event-stream: JSON payload with "data: [DONE]"
+    // trailer glued on, sometimes without a newline) instead of plain JSON.
+    // res.json() chokes on the trailer — cut everything from the first "data:"
+    // marker, then parse the remaining JSON payload.
+    const cut = raw.indexOf('data:')
+    const payload = (cut >= 0 ? raw.slice(0, cut) : raw).trim()
+    let data: any = {}
+    try {
+      data = JSON.parse(payload || raw)
+    } catch { /* keep {} */ }
+    const text: string = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.delta?.content ?? ''
     // Some gateways wrap the reply (e.g. reasoning models); accept content anywhere.
     if (res.ok && /pong/i.test(text)) return c.json({ valid: true, reply: text })
+    // Local gateways (ollama/OpenRouter-local) often ignore the ping prompt and answer
+    // something else — any non-empty 200 reply proves key+model+route work, so accept it.
+    if (res.ok && text.trim().length > 0) return c.json({ valid: true, reply: text.slice(0, 300), note: 'non-pong reply accepted' })
     if (!res.ok) return c.json({ valid: false, status: res.status, reply: text.slice(0, 300) }, 422)
-    return c.json({ valid: false, status: res.status, reply: text.slice(0, 300), hint: 'gateway ok but reply lacks pong' }, 422)
+    return c.json({ valid: false, status: res.status, reply: text.slice(0, 300), hint: 'gateway ok but empty reply' }, 422)
   })

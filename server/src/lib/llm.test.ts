@@ -72,3 +72,19 @@ describe('parseRecipeJson', () => {
     expect(() => parseRecipeJson('{"volume_ml":"240","temp_c":92}')).toThrow('LLM JSON missing volume_ml/temp_c')
   })
 })
+
+describe('callBrewLlm SSE tolerance', () => {
+  it('reads glued SSE trailer (JSON + data: [DONE] without newline)', async () => {
+    const sse = JSON.stringify({ choices: [{ message: { content: '{"volume_ml":240}' } }] }) + 'data: [DONE]\n\n'
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(sse, { status: 200 })))
+    const out = await callBrewLlm(key, { dose_g: 15 })
+    expect(out.text).toContain('"volume_ml":240')
+  })
+
+  it('merges delta chunks from streamed data: lines', async () => {
+    const sse = 'data: {"choices":[{"delta":{"content":"{\\"a\\""}}]}\n\ndata: {"choices":[{"delta":{"content":"1}"}}]}\n\ndata: [DONE]\n'
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(sse, { status: 200 })))
+    const out = await callBrewLlm(key, { dose_g: 15 })
+    expect(out.text).toBe('{"a"1}')
+  })
+})

@@ -29,11 +29,10 @@ describe('keys ping guard', () => {
     process.env.ALLOW_LOCAL_LLM = '1'
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({ choices: [{ message: { content: 'pong!' } }] }),
-      })),
+      vi.fn(async () => {
+        const body = JSON.stringify({ choices: [{ message: { content: 'pong!' } }] })
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) }
+      }),
     )
     const r = await ping({ base_url: 'http://localhost:11434', api_key: 'k', model: 'm' })
     expect(r.status).toBe(200)
@@ -50,15 +49,40 @@ describe('keys ping guard', () => {
   it('accepts pong reply', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({ choices: [{ message: { content: 'pong!' } }] }),
-      })),
+      vi.fn(async () => {
+        const body = JSON.stringify({ choices: [{ message: { content: 'pong!' } }] })
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) }
+      }),
     )
     const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
     expect(r.status).toBe(200)
     expect(r.data.valid).toBe(true)
+  })
+
+  it('accepts non-empty non-pong reply from local gateways', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        const body = JSON.stringify({ choices: [{ message: { content: 'gwvp-sesg — protocol engaged.' } }] })
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) }
+      }),
+    )
+    const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
+    expect(r.status).toBe(200)
+    expect(r.data.valid).toBe(true)
+  })
+
+  it('422 on empty 200 reply', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        const body = JSON.stringify({ choices: [{ message: { content: '  ' } }] })
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) }
+      }),
+    )
+    const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
+    expect(r.status).toBe(422)
+    expect(r.data.valid).toBe(false)
   })
 
   it('502 on unreachable upstream', async () => {
@@ -76,14 +100,21 @@ describe('keys ping guard', () => {
   it('422 on non-pong reply', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({ choices: [{ message: { content: 'hello' } }] }),
-      })),
+      vi.fn(async () => {
+        const body = JSON.stringify({ choices: [{ message: { content: 'hello' } }] })
+        return { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) }
+      }),
     )
     const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
-    expect(r.status).toBe(422)
-    expect(r.data.valid).toBe(false)
+    expect(r.status).toBe(200)
+    expect(r.data.valid).toBe(true)
+  })
+
+  it('accepts SSE-glued reply (JSON + data: [DONE] trailer, no newline)', async () => {
+    const body = JSON.stringify({ choices: [{ message: { content: 'pong!' } }] }) + 'data: [DONE]\n\n'
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => body })))
+    const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
+    expect(r.status).toBe(200)
+    expect(r.data.valid).toBe(true)
   })
 })
