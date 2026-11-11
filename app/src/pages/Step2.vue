@@ -92,7 +92,8 @@
         <button @click="reset" class="px-4 py-2.5 border border-stone-300 rounded-xl bg-white font-medium">Reset</button>
         <button @click="beep" class="px-4 py-2.5 border border-stone-300 rounded-xl bg-white" aria-label="Test beep">🔔</button>
       </div>
-      <p v-if="next" class="text-sm mt-2 text-stone-600">Next: step {{ next.step }} at {{ fmt(next.t_ms) }} — beep 0.8s before.</p>
+      <p v-if="nextCue" class="text-sm mt-2 text-stone-600">Next beep: {{ nextCue.label }} at {{ fmt(nextCue.t_ms) }} — beep 0.8s before.</p>
+      <p v-else-if="pours.length" class="text-sm mt-2 text-stone-600">All cues done — wait for drawdown, then enjoy ☕</p>
     </div>
   </section>
 </template>
@@ -174,7 +175,23 @@ const statusClass = computed(() => {
 })
 const pours = computed(() => s.recipe?.recipe?.pours ?? [])
 const total = computed(() => s.recipe?.recipe?.total_ms ?? 0)
-const { elapsed, state, nextPour: next, start, pause, reset, beep } = useBrewTimer(pours, total)
+// Cue schedule: bloom-end beep at bloom_s, then a beep 0.8s before every pour.
+// Bloom itself starts at t=0 with an audible "go" on Start.
+const cues = computed(() => {
+  const r = rc.value
+  if (!r) return []
+  const list: { t_ms: number; label: string; pourStep?: number }[] = []
+  if (r.bloom_s > 0 && r.bloom_g > 0) {
+    list.push({ t_ms: r.bloom_s * 1000, label: `bloom done — pour step 1` })
+  }
+  for (const p of (r.pours ?? []) as any[]) {
+    if (p.t_ms > 0 && p.method !== 'ice in server') {
+      list.push({ t_ms: p.t_ms, label: `pour step ${p.step} (${p.grams}g)`, pourStep: p.step })
+    }
+  }
+  return list.sort((a, b) => a.t_ms - b.t_ms)
+})
+const { elapsed, state, nextPour: next, nextCue, start, pause, reset, beep } = useBrewTimer(pours, total, cues)
 const pct = computed(() => (total.value > 0 ? Math.min(100, Math.round((elapsed.value / total.value) * 100)) : 0))
 function fmt(ms: number) {
   const m = String(Math.floor(ms / 60000)).padStart(2, '0')
