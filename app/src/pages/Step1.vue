@@ -84,7 +84,7 @@
             <span aria-hidden="true">{{ m.icon }}</span> {{ m.label }}
           </button>
         </div>
-        <p class="text-xs text-stone-500">{{ modeHint }}</p>
+        <p class="text-xs text-stone-600 leading-relaxed"><strong>{{ modeTitle }}:</strong> {{ modeHint }}</p>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="f-target" class="text-sm font-medium block mb-1">Taste target</label>
@@ -120,14 +120,15 @@ const BREW_MODES = [
   { value:'tubruk', label:'Tubruk', icon:'🍵' },
 ]
 const MODE_HINTS: Record<string,string> = {
-  'hot': 'Classic pour-over. 3–5 pulses, ~2–3 min.',
-  'ice-flash': '40% ice / 60% hot. Finer grind, +1°C.',
-  'aeropress-ice': '90s press over 40% ice, 2 paper filters.',
-  'french-press': 'Coarse, 4 min steep. Break crust, no paper.',
-  'cold-brew': 'Coarse 1:10, 12–16h fridge. No bloom, no temp.',
-  'cold-drip': 'Medium-coarse 1:10, 3–4h tower drip.',
-  'moka': 'Fine, low heat ~5 min. Body/balance only.',
-  'tubruk': 'Boil pour, settle, no filter.',
+  'hot': 'Hot (pour-over panas): seduh panas klasik 3–5 pours ±2–3 menit, tetap ada bloom, grind standar, suhu ikut roast. Rasa: paling fleksibel — ikut taste target (acid/sweet/balance/body/complex/clean).',
+  'ice-flash': 'Ice Flash (flash-chill): pour-over panas langsung ke atas es. 40% es / 60% air panas, ~2–3 menit, grind sedikit lebih halus (-30um), temp +1°C, tetap ada bloom. Rasa: bright, aromatik terjaga, acidity paling jelas.',
+  'aeropress-ice': 'AP Ice (aeropress-ice): seduh panas di Aeropress 90 detik, 2 paper filter, lalu press ke atas es 40%. Grind/temp offset sama kayak ice-flash. Rasa: body lebih tebal dari flash-chill, lebih forgiving, tetap clean.',
+  'french-press': 'Press (french-press): rendam full-immersion 4 menit, grind coarse (±1000um), tanpa paper filter — break crust lalu tekan. Tanpa pour bertahap. Rasa: body tebal, manis ronde, clarity rendah.',
+  'cold-brew': 'Cold Brew: rendam air dingin 12–16 jam di kulkas, rasio 1:10, grind coarse (±1100um), tanpa bloom/tanpa panas. Rasa: smooth, low-acid, manis cokelat — paling aman untuk stok dingin.',
+  'cold-drip': 'Cold Drip (tower/Kyoto): air dingin menetes pelan 3–4 jam, rasio 1:10, grind medium-coarse, tanpa bloom/tanpa panas. Rasa: paling clean/sweet, acidity rendah, tea-like. Butuh alat tower dan waktu lama.',
+  'moka': 'Moka: seduh bertekanan uap dengan api kecil ±5 menit, grind fine (±350um), tanpa bloom, hanya untuk target body/balance. Rasa: strong, body pekat, pahit-manis — mirip espresso rumahan.',
+  'tubruk': 'Tubruk: tuang air mendidih langsung ke kopi, diamkan hingga ampas mengendap, tanpa filter, grind fine-medium (±450um), tanpa bloom. Rasa: bold, body tebal; target clean tidak tersedia (fallback ke balance).',
 }
+const modeTitle = computed(() => BREW_MODES.find((m) => m.value === f.brew_mode)?.label ?? '')
 const modeHint = computed(() => MODE_HINTS[f.brew_mode] ?? '')
 function next(){ s.setInputs({...f}); r.push('/s2') }</script>
