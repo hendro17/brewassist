@@ -97,4 +97,10 @@ describe('computeModifiers', () => {
     expect(m.brew_mode).toBe('aeropress-ice')
     expect(m.grind_um).toBe(640) // 700-30 alt-30 ice
   })
+
+  it('empty roast_date falls back to peak bean instead of NaN', () => {
+    const m = computeModifiers({ ...base, roast_date: '' })
+    expect(m.age_days).toBe(14)
+    expect(Number.isFinite(m.grind_um)).toBe(true)
+  })
 })

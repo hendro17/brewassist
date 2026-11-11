@@ -72,23 +72,11 @@ async function handleLlm(c: any, body: any, mods: any, engine: any) {
     try {
       llm = parseRecipeJson(text)
     } catch (e: any) {
-      return c.json({
-        recipe: { ...engine, mods, status: 'engine-fallback-llm-invalid', llm_error: [String(e?.message ?? e)] },
-        provider_label: key.label ?? null,
-        model: key.model,
-        latency_ms: Date.now() - started,
-        rule_version: RULE_VERSION,
-      })
+      return c.json({ error: [`LLM invalid JSON: ${String(e?.message ?? e)}`], rule_version: RULE_VERSION }, 502)
     }
     const shapeErrs = llmShapeErrors(llm, mods.brew_mode)
     if (shapeErrs.length > 0) {
-      return c.json({
-        recipe: { ...engine, mods, status: 'engine-fallback-llm-invalid', llm_error: shapeErrs },
-        provider_label: key.label ?? null,
-        model: key.model,
-        latency_ms: Date.now() - started || latency_ms,
-        rule_version: RULE_VERSION,
-      })
+      return c.json({ error: shapeErrs, rule_version: RULE_VERSION }, 502)
     }
     // Normalize to engine shape before merge: single t_ms field, totals derived from last pour.
     const llmPours = normalizePours(llm.pours)
@@ -103,16 +91,13 @@ async function handleLlm(c: any, body: any, mods: any, engine: any) {
   } catch (e: any) {
     const status = e?.status ?? 500
     const code = status >= 400 && status < 600 ? status : 502
-    return c.json(
-      { error: [String(e?.message ?? e)], engine_baseline: { ...engine, mods }, rule_version: RULE_VERSION },
-      code,
-    )
+    return c.json({ error: [String(e?.message ?? e)], rule_version: RULE_VERSION }, code)
   }
 }
 
 // POST /api/recipe
-// body: brew inputs + optional { llm_key: { base_url, api_key, model, label } }
-// Without llm_key -> deterministic engine recipe only. With key -> LLM JSON, validator-gated.
+// body: brew inputs + required { llm_key: { base_url, api_key, model, label } }
+// Without llm_key -> 401, no engine fallback. With key -> LLM JSON, validator-gated.
 export const recipe = new Hono().post('/', async (c) => {
   const body = await c.req.json()
   const mods = computeModifiers(body)
@@ -122,7 +107,7 @@ export const recipe = new Hono().post('/', async (c) => {
   const stale = staleError(mods)
   if (stale) return c.json({ error: stale }, 422)
   if (!hasLlmKey(body)) {
-    return c.json({ recipe: { ...engine, mods, status: 'engine-only-no-llm-key' }, rule_version: RULE_VERSION })
+    return c.json({ error: ['LLM key required: set default key in Key Settings.'] }, 401)
   }
   return handleLlm(c, body, mods, engine)
 })

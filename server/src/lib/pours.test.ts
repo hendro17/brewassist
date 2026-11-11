@@ -72,4 +72,21 @@ describe('buildEngineRecipe deterministic pours', () => {
     expect(r.total_ms).toBe(90000)
     expect(r.pours[0].note).toContain('press over')
   })
+
+  it('aeropress-ice keeps 40/60 ice split on the recipe card', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 92, brew_mode: 'aeropress-ice' })
+    expect(r.volume_ml).toBe(240)
+    expect(r.ice_g).toBe(96)
+    expect(r.hot_ml).toBe(144)
+  })
+
+  it('cold-brew total_time reads as hours, not minutes', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 10, temp_c: 0, brew_mode: 'cold-brew' })
+    expect(r.total_time).toBe('14h 00m')
+  })
+
+  it('cold-drip total_time reads as hours', () => {
+    const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 10, temp_c: 0, brew_mode: 'cold-drip' })
+    expect(r.total_time).toBe('3h 30m')
+  })
 })

@@ -32,7 +32,9 @@ export function buildEngineRecipe(inputs: any, mods: any) {
     // 2 paper filters, 1:30 steep, press over ice. Same 60/40 split as flash-chill.
     const ice_g = Math.round(volume_ml * 0.4)
     const hot_ml = volume_ml - ice_g
-    return buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 90, note: `press over ${ice_g}g ice (40%), hot ${hot_ml}g, 2 paper filters` })
+    const steep = buildImmersion({ dose_g, ratio, volume_ml, temp_c: mods.temp_c, grind_um: mods.grind_um, brew_mode, steep_s: 90, note: `press over ${ice_g}g ice (40%), hot ${hot_ml}g, 2 paper filters` })
+    // Immersion builder defaults ice split to 0 — restore the 60/40 split for the recipe card.
+    return { ...steep, ice_g, hot_ml }
   }
   // Flash-chill + aeropress-ice share 60/40 split; aeropress variant handled above (steep branch).
   const ice_g = brew_mode === 'ice-flash' ? Math.round(volume_ml * 0.4) : 0
@@ -82,6 +84,8 @@ function buildImmersion(o: { dose_g: number; ratio: number; volume_ml: number; t
   const mm = String(Math.floor(o.steep_s / 3600)).padStart(2, '0')
   const rest = o.steep_s % 3600
   const ss = String(Math.floor(rest / 60)).padStart(2, '0')
+  // Steeps >= 1h show as "14h 00m" instead of ambiguous "14:00" (looks like 14 minutes).
+  const total_time = o.steep_s >= 3600 ? `${Math.floor(o.steep_s / 3600)}h ${String(Math.floor(rest / 60)).padStart(2, '0')}m` : `${mm}:${ss}`
   return {
     volume_ml: o.volume_ml,
     temp_c: o.temp_c,
@@ -93,7 +97,7 @@ function buildImmersion(o: { dose_g: number; ratio: number; volume_ml: number; t
     ice_g: 0,
     hot_ml: o.volume_ml,
     pours: [{ step: 0, t_ms: 0, grams: o.volume_ml, method: 'immersion steep', agitation: 'none', note: o.note }],
-    total_time: `${mm}:${ss}`,
+    total_time,
     total_ms: o.steep_s * 1000,
   }
 }

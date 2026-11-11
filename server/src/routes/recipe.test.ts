@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe('recipe route', () => {
-  it('returns deterministic engine recipe when llm_key is absent', async () => {
+  it('rejects missing llm_key with 401', async () => {
     const res = await recipe.request('/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -28,9 +28,9 @@ describe('recipe route', () => {
     })
     const data = (await res.json()) as any
 
-    expect(res.status).toBe(200)
-    expect(data.recipe.status).toBe('engine-only-no-llm-key')
-    expect(data.rule_version).toBe('v1-phase4')
+    expect(res.status).toBe(401)
+    expect(JSON.stringify(data.error)).toContain('LLM key')
+    expect(data.rule_version).toBeUndefined()
   })
 
   it('rejects stale beans over 60 days', async () => {
@@ -134,7 +134,7 @@ describe('recipe route', () => {
     expect(data.recipe.total_time).toBe('02:55')
   })
 
-  it('falls back to engine when llm output shape is invalid', async () => {
+  it('returns 502 when llm output shape is invalid (no engine fallback)', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -157,9 +157,9 @@ describe('recipe route', () => {
     })
     const data = (await res.json()) as any
 
-    expect(res.status).toBe(200)
-    expect(data.recipe.status).toBe('engine-fallback-llm-invalid')
-    expect(Array.isArray(data.recipe.llm_error)).toBe(true)
+    expect(res.status).toBe(502)
+    expect(Array.isArray(data.error)).toBe(true)
+    expect(JSON.stringify(data.error)).toContain('temp_c')
   })
 
   it('returns provider status code when llm call fails', async () => {

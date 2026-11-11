@@ -1,0 +1,99 @@
+- generic [ref=f4e3]:
+  - banner [ref=f4e4]:
+    - generic [ref=f4e5]:
+      - generic [ref=f4e6]:
+        - generic [aria-hidden] [ref=f4e7]: ☕
+        - generic [ref=f4e8]: BrewAssist
+      - navigation "Brew steps" [ref=f4e9]:
+        - link "1 · Inputs" [ref=f4e10] [cursor=pointer]:
+          - /url: /s1
+        - link "2 · Brew" [ref=f4e11] [cursor=pointer]:
+          - /url: /s2
+        - link "3 · Taste" [ref=f4e12] [cursor=pointer]:
+          - /url: /s3
+  - main [ref=f4e13]:
+    - generic [ref=f4e14]:
+      - generic [ref=f4e15]:
+        - heading "What are you brewing?" [level=1] [ref=f4e16]
+        - paragraph [ref=f4e17]: Beans + hardware + goal → recipe matched to this coffee and this setup.
+      - generic [ref=f4e18]:
+        - group "🫘 Beans" [ref=f4e19]:
+          - generic [ref=f4e21]:
+            - generic [ref=f4e22]:
+              - generic [ref=f4e23]: Roastery
+              - textbox "Roastery" [ref=f4e24]
+            - generic [ref=f4e25]:
+              - generic [ref=f4e26]: Origin
+              - textbox "Origin" [ref=f4e27]:
+                - /placeholder: e.g. Gunung Tujuh Kerinci
+            - generic [ref=f4e28]:
+              - generic [ref=f4e29]: Origin mode
+              - combobox "Origin mode" [ref=f4e30]:
+                - generic: single
+                - generic [aria-hidden] [ref=f4e31]: ▾
+            - generic [ref=f4e32]:
+              - generic [ref=f4e33]: Variety
+              - textbox "Variety" [ref=f4e34]:
+                - /placeholder: e.g. Sigararuntang
+            - generic [ref=f4e35]:
+              - generic [ref=f4e36]: Altitude (masl)
+              - group [ref=f4e37]:
+                - spinbutton "Altitude masl" [ref=f4e38]: 1,400
+            - generic [ref=f4e39]:
+              - generic [ref=f4e40]: Process
+              - combobox "Process" [ref=f4e41]:
+                - generic: washed
+                - generic [aria-hidden] [ref=f4e42]: ▾
+            - generic [ref=f4e43]:
+              - generic [ref=f4e44]: Roast level
+              - combobox "Roast level" [ref=f4e45]:
+                - generic: medium
+                - generic [aria-hidden] [ref=f4e46]: ▾
+            - generic [ref=f4e47]:
+              - generic [ref=f4e48]: Roast date
+              - textbox "Roast date" [ref=f4e49]
+              - paragraph [ref=f4e50]: Empty = treated as peak (14 days).
+        - group "⚙️ Hardware" [ref=f4e51]:
+          - generic [ref=f4e53]:
+            - generic [ref=f4e54]:
+              - generic [ref=f4e55]: Dripper
+              - combobox "Dripper" [ref=f4e56]:
+                - generic: Hario V60
+                - generic [aria-hidden] [ref=f4e57]: ▾
+            - generic [ref=f4e58]:
+              - generic [ref=f4e59]: Filter
+              - combobox "Filter" [ref=f4e60]:
+                - generic: Cafec T-90 Medium-Dark
+                - generic [aria-hidden] [ref=f4e61]: ▾
+            - generic [ref=f4e62]:
+              - generic [ref=f4e63]: Grinder
+              - combobox "Grinder" [ref=f4e64]:
+                - generic: 1Zpresso J-Ultra
+                - generic [aria-hidden] [ref=f4e65]: ▾
+            - generic [ref=f4e66]:
+              - generic [ref=f4e67]: Water
+              - combobox "Water" [ref=f4e68]:
+                - generic: Aqua
+                - generic [aria-hidden] [ref=f4e69]: ▾
+        - group "🎯 Goal" [ref=f4e70]:
+          - radiogroup "Brew mode" [ref=f4e72]:
+            - radio "Hot" [checked] [ref=f4e73]: 🔥 Hot
+            - radio "Ice flash" [ref=f4e74]: 🧊 Ice flash
+            - radio "AP ice" [ref=f4e75]: 💧 AP ice
+            - radio "Press" [ref=f4e76]: 🫖 Press
+            - radio "Cold brew" [ref=f4e77]: ❄️ Cold brew
+            - radio "Cold drip" [ref=f4e78]: 💦 Cold drip
+            - radio "Moka" [ref=f4e79]: ☕ Moka
+            - radio "Tubruk" [ref=f4e80]: 🍵 Tubruk
+          - paragraph [ref=f4e81]: Classic pour-over. 3–5 pulses, ~2–3 min.
+          - generic [ref=f4e82]:
+            - generic [ref=f4e83]:
+              - generic [ref=f4e84]: Taste target
+              - combobox "Target" [ref=f4e85]:
+                - generic: balance
+                - generic [aria-hidden] [ref=f4e86]: ▾
+            - generic [ref=f4e87]:
+              - generic [ref=f4e88]: Dose (g)
+              - group [ref=f4e89]:
+                - spinbutton "Dose g" [ref=f4e90]: "15"
+        - button "Next → Brew recipe" [ref=f4e91]

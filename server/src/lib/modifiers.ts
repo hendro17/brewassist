@@ -1,7 +1,9 @@
 // Deterministic modifiers from 06-rnd-complete SSOT.
 // um-first grind, B6/B7/B9/B10 tables abbreviated; full tables in DB seed later.
 export function computeModifiers(i: any) {
-  const age_days = Math.floor((Date.now() - new Date(i.roast_date).getTime()) / 86400000)
+  const raw_age = Math.floor((Date.now() - new Date(i.roast_date).getTime()) / 86400000)
+  // Empty/invalid roast_date -> NaN. Treat as peak bean (14d) so bloom/temp use axis defaults.
+  const age_days = Number.isFinite(raw_age) ? raw_age : 14
   const roastTemp: Record<string, number> = { light: 93.5, 'light-to-medium': 92.5, medium: 91.5, 'medium-to-dark': 90.5, dark: 90 }
   const roastCap: Record<string, [number, number]> = { light: [93, 94], 'light-to-medium': [92, 93], medium: [91, 92], 'medium-to-dark': [90, 91], dark: [90, 91] }
 

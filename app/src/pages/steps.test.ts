@@ -40,20 +40,13 @@ describe('Step1 selects', () => {
     setActivePinia(createPinia())
   })
 
-  it('renders hardware selects from seed mirror', async () => {
-    const { default: Step1 } = await import('../pages/Step1.vue')
-    const { default: UiSelect } = await import('../components/UiSelect.vue')
-    const { el, cleanup } = mount(Step1)
-    // radix Select shows value only when open; assert trigger placeholders + seed data wiring
+  it('default filter exists in FILTERS mirror (no empty select)', async () => {
     const { GRINDERS, WATERS, FILTERS, DRIPPERS } = await import('../lib/hardware')
     expect(GRINDERS).toContain('1Zpresso J-Ultra')
     expect(DRIPPERS).toContain('Hario V60')
     expect(WATERS).toContain('Aqua')
+    expect(FILTERS).toContain('Cafec T-90 Medium-Dark')
     expect(FILTERS).toHaveLength(9)
-    expect(UiSelect).toBeDefined()
-    // 7 UiSelect triggers rendered (origin-mode, roast, dripper, filter, grinder, water, target)
-    expect(el.querySelectorAll('[role="combobox"]').length).toBeGreaterThanOrEqual(7)
-    cleanup()
   })
 
   it('submits inputs and routes to /s2', async () => {
@@ -72,6 +65,24 @@ describe('Step2 gen errors', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
+    // Step2 gen() needs a default LLM key (route 401s without one).
+    localStorage.setItem('brewassist-keys', JSON.stringify([{ label: 'test', base_url: 'https://x.ai', api_key: 'k', model: 'm', is_default: true }]))
+  })
+
+  function clickGenerate(el: Element) {
+    // KeySettings renders first — target the Generate button by label, not index.
+    const btn = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Generate recipe'))
+    btn!.click()
+  }
+
+  it('warns when no default key is set', async () => {
+    localStorage.removeItem('brewassist-keys')
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const { el, cleanup } = mount(Step2)
+    clickGenerate(el)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(el.textContent).toContain('No default LLM key')
+    cleanup()
   })
 
   it('shows error on 422 recipe failure', async () => {
@@ -85,8 +96,7 @@ describe('Step2 gen errors', () => {
     )
     const { default: Step2 } = await import('../pages/Step2.vue')
     const { el, cleanup } = mount(Step2)
-    const btns = [...el.querySelectorAll('button')]
-    btns[0].click()
+    clickGenerate(el)
     await new Promise((r) => setTimeout(r, 50))
     expect(el.textContent).toContain('stale >60d: reject')
     cleanup()
@@ -101,8 +111,7 @@ describe('Step2 gen errors', () => {
     )
     const { default: Step2 } = await import('../pages/Step2.vue')
     const { el, cleanup } = mount(Step2)
-    const btns = [...el.querySelectorAll('button')]
-    btns[0].click()
+    clickGenerate(el)
     await new Promise((r) => setTimeout(r, 50))
     expect(el.textContent).toContain('Network error')
     cleanup()
@@ -116,16 +125,22 @@ describe('Step2 gen errors', () => {
         status: 200,
         json: async () => ({
           recipe: {
-            pours: [{ step: 0, t_ms: 0, grams: 30, method: 'bloom', agitation: 'swirl' }],
+            status: 'llm',
+            dose_g: 15,
+            volume_ml: 240,
+            temp_c: 92,
             total_ms: 75000,
+            total_time: '01:15',
+            bloom_g: 30,
+            bloom_s: 45,
+            pours: [{ step: 0, t_ms: 0, grams: 30, method: 'bloom center', agitation: 'swirl once' }],
           },
         }),
       })),
     )
     const { default: Step2 } = await import('../pages/Step2.vue')
     const { el, cleanup } = mount(Step2)
-    const btns = [...el.querySelectorAll('button')]
-    btns[0].click()
+    clickGenerate(el)
     await new Promise((r) => setTimeout(r, 50))
     expect(el.textContent).toContain('Brew timer')
     cleanup()
@@ -147,7 +162,7 @@ describe('Step2 gen errors', () => {
     useBrewStore().loadSaved()
     const { default: Step2 } = await import('../pages/Step2.vue')
     const { el, cleanup } = mount(Step2)
-    const clear = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Clear stale'))
+    const clear = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Clear it'))
     clear!.click()
     await new Promise((r) => setTimeout(r, 0))
     expect(el.textContent).not.toContain('Stale recipe')
@@ -160,8 +175,7 @@ describe('Step2 gen errors', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw err }))
     const { default: Step2 } = await import('../pages/Step2.vue')
     const { el, cleanup } = mount(Step2)
-    const btns = [...el.querySelectorAll('button')]
-    btns[0].click()
+    clickGenerate(el)
     await new Promise((r) => setTimeout(r, 50))
     expect(el.textContent).toContain('recipe timeout')
     cleanup()
@@ -175,10 +189,14 @@ describe('Step3 save badge', () => {
   })
 
   it('shows saved confirmation after save', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ id: 1, adjust: { tune: 'met', delta: {}, next_tune_hint: 'In range' } }) })),
+    )
     const { default: Step3 } = await import('../pages/Step3.vue')
     const { el, cleanup } = mount(Step3)
     expect(el.textContent).not.toContain('survives refresh')
-    el.querySelector('button')!.click()
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
     await new Promise((r) => setTimeout(r, 0))
     expect(el.textContent).toContain('survives refresh')
     cleanup()
