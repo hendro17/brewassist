@@ -146,6 +146,42 @@ describe('Step2 gen errors', () => {
     cleanup()
   })
 
+  it('marks bloom row as next before start, not step 1', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          recipe: {
+            status: 'llm',
+            dose_g: 15,
+            volume_ml: 240,
+            temp_c: 92,
+            total_ms: 120000,
+            total_time: '02:00',
+            bloom_g: 30,
+            bloom_s: 45,
+            pours: [
+              { step: 0, t_ms: 0, grams: 30, method: 'bloom center', agitation: 'swirl once' },
+              { step: 1, t_ms: 75000, grams: 70, method: 'spiral slow', agitation: 'medium' },
+            ],
+          },
+        }),
+      })),
+    )
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const { el, cleanup } = mount(Step2)
+    clickGenerate(el)
+    await new Promise((r) => setTimeout(r, 50))
+    const current = el.querySelector('[aria-current="step"]')
+    expect(current?.textContent).toContain('bloom')
+    expect(current?.textContent).toContain('👈 next')
+    const rows = [...el.querySelectorAll('ol li')]
+    expect(rows.filter((li) => li.getAttribute('aria-current') === 'step')).toHaveLength(1)
+    cleanup()
+  })
+
   it('flags restored recipe as stale until regenerate', async () => {
     localStorage.setItem('brewassist-state', JSON.stringify({ inputs: {}, recipe: { recipe: { pours: [] } }, feedback: null }))
     const { useBrewStore } = await import('../stores/brew')

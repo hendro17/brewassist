@@ -77,13 +77,13 @@
       <ol class="text-sm mt-3 space-y-1.5">
         <li
           v-for="p in pours"
-          :key="p.step"
-          :class="['border rounded-xl px-3 py-2 flex items-center gap-2', next?.step === p.step ? 'pour-current border-amber-400 font-semibold' : 'border-stone-200']"
-          :aria-current="next?.step === p.step ? 'step' : undefined"
+          :key="p.t_ms + '-' + p.method"
+          :class="['border rounded-xl px-3 py-2 flex items-center gap-2', isCurrent(p) ? 'pour-current border-amber-400 font-semibold' : 'border-stone-200']"
+          :aria-current="isCurrent(p) ? 'step' : undefined"
         >
           <span class="font-mono tabular-nums text-stone-500 text-xs w-11 shrink-0">{{ fmt(p.t_ms) }}</span>
           <span class="flex-1">{{ stepLabel(p) }}</span>
-          <span v-if="next?.step === p.step" class="text-xs" aria-hidden="true">👈 next</span>
+          <span v-if="isCurrent(p)" class="text-xs" aria-hidden="true">👈 next</span>
         </li>
       </ol>
       <div class="flex gap-2 mt-3">
@@ -192,6 +192,22 @@ const cues = computed(() => {
   return list.sort((a, b) => a.t_ms - b.t_ms)
 })
 const { elapsed, state, nextPour: next, nextCue, start, pause, reset, beep } = useBrewTimer(pours, total, cues)
+void next
+// Active phase: bloom row (t=0) is current from start until bloom ends,
+// then each pour window until the next one begins.
+// Prep rows (ice in server) are never current — they happen before Start.
+function isCurrent(p: any): boolean {
+  if (p.method === 'ice in server') return false
+  const list = [...(pours.value ?? [])].filter((x: any) => x.method !== 'ice in server').sort((a: any, b: any) => a.t_ms - b.t_ms)
+  if (list.length === 0) return false
+  const e = elapsed.value
+  if (e < 0) return false
+  const i = list.indexOf(p)
+  if (i < 0) return false
+  const startMs = p.t_ms
+  const endMs = i < list.length - 1 ? list[i + 1].t_ms : total.value
+  return e >= startMs && e < endMs
+}
 const pct = computed(() => (total.value > 0 ? Math.min(100, Math.round((elapsed.value / total.value) * 100)) : 0))
 function fmt(ms: number) {
   const m = String(Math.floor(ms / 60000)).padStart(2, '0')
