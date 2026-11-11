@@ -7,3 +7,6 @@ coverage/
 .opencode/
 .gitnexus/parse-cache/
 .gitnexus/parsedfile-cache/
+
+.playwright-mcp/
+# local debug output (playwright MCP) — never commit
