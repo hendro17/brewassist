@@ -2,7 +2,7 @@
   <section class="max-w-2xl mx-auto space-y-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight">What are you brewing?</h1>
-      <p class="text-sm text-stone-500 mt-1">Beans + hardware + goal → recipe matched to this coffee and this setup.</p>
+      <p class="text-sm text-stone-600 mt-1">Beans + hardware + goal → recipe matched to this coffee and this setup.</p>
     </div>
     <form @submit.prevent="next" class="space-y-4">
       <fieldset class="bg-white border border-stone-200 rounded-2xl p-4 space-y-3 shadow-sm">
@@ -26,7 +26,7 @@
           </div>
           <div>
             <label for="f-alt" class="text-sm font-medium block mb-1">Altitude (masl)</label>
-            <UiNumber id="f-alt" label="Altitude masl" v-model="f.altitude_masl" :min="0" :max="3000" />
+            <UiNumber id="f-alt" label="Altitude masl" v-model="f.altitude_masl" :min="0" :max="3000" units="masl" description="0–3000 masl; read it off the bag." />
           </div>
           <div>
             <label for="f-process" class="text-sm font-medium block mb-1">Process</label>
@@ -92,7 +92,7 @@
           </div>
           <div>
             <label for="f-dose" class="text-sm font-medium block mb-1">Dose (g)</label>
-            <UiNumber id="f-dose" label="Dose g" v-model="f.dose_g" :min="1" :max="60" />
+            <UiNumber id="f-dose" label="Dose g" v-model="f.dose_g" :min="1" :max="60" units="g" />
           </div>
         </div>
       </fieldset>

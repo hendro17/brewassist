@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import app from './index.js'
 
-const KEY = { base_url: 'https://example.test/v1', api_key: 'k', model: 'm' }
+const KEY = { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' }
 const llm = (recipe: any) =>
   new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(recipe) } }] }), {
     status: 200,

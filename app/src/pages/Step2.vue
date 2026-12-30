@@ -1,8 +1,9 @@
 <template>
   <section class="max-w-2xl mx-auto space-y-4">
     <div>
+      <RouterLink to="/s1" class="text-xs text-stone-500 hover:text-stone-800 underline underline-offset-2">← Inputs</RouterLink>
       <h1 class="text-2xl font-bold tracking-tight">Brew recipe</h1>
-      <p v-if="resumeLine" class="text-sm text-stone-500 mt-1">{{ resumeLine }}</p>
+      <p v-if="resumeLine" class="text-sm text-stone-600 mt-1">{{ resumeLine }}</p>
     </div>
 
     <!-- Key gate first: recipe route 401s without a default LLM key -->
@@ -59,7 +60,7 @@
       <div v-else class="text-sm bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-stone-600">
         No bloom for this mode — straight to the main step.
       </div>
-      <p v-if="tuneHint" class="text-sm text-violet-800 bg-violet-50 border border-violet-200 rounded-xl p-2.5">
+      <p v-if="tuneHint" class="text-sm text-stone-800 bg-stone-100 border border-stone-300 rounded-xl p-2.5">
         🔧 Last tune: {{ tuneHint }}
       </p>
     </article>
@@ -98,7 +99,7 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useBrewStore } from '../stores/brew'
 import { useBrewTimer } from '../composables/useBrewTimer'
 import KeySettings from '../components/KeySettings.vue'
@@ -107,6 +108,8 @@ const genError = ref('')
 // Fresh = recipe generated in this visit. Restored LS recipe is stale until re-generated.
 const fresh = ref(false)
 const generating = ref(false)
+let activeCtrl: AbortController | null = null
+onUnmounted(() => { activeCtrl?.abort() })
 function clearRecipe() { s.clearRecipe(); fresh.value = false; genError.value = '' }
 async function gen() {
   genError.value = ''
@@ -115,7 +118,7 @@ async function gen() {
   let d: any
   try {
     const keys = JSON.parse(localStorage.getItem('brewassist-keys') ?? '[]')
-    d = keys.find((k: any) => k.is_default)
+    d = Array.isArray(keys) ? keys.find((k: any) => k.is_default) : null
   } catch {
     genError.value = 'Saved keys unreadable — re-save in Key Settings.'
     generating.value = false
@@ -126,15 +129,16 @@ async function gen() {
     generating.value = false
     return
   }
-  // Explicit 90s timeout (server LLM aborts at 60s). Without this the browser/proxy
-  // abort surfaces as cryptic "aborted due to timeout" with stale recipe still shown.
+  // Explicit 90s timeout aligned with server LLM_TIMEOUT_MS (90s).
+  activeCtrl?.abort()
   const ctrl = new AbortController()
+  activeCtrl = ctrl
   const t = setTimeout(() => ctrl.abort(new Error('recipe timeout after 90s — LLM slow, no fallback; retry Generate')), 90000)
   try {
     const r = await fetch('/api/recipe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...s.inputs, llm_key: d ? { ...d } : undefined }),
+      body: JSON.stringify({ ...s.inputs, llm_key: { base_url: d.base_url, api_key: d.api_key, model: d.model, label: d.label } }),
       signal: ctrl.signal,
     })
     const data = await r.json()
@@ -148,6 +152,7 @@ async function gen() {
     genError.value = e?.name === 'AbortError' ? String(e?.message ?? 'Recipe aborted: LLM too slow.') : 'Network error — server unreachable.'
   } finally {
     clearTimeout(t)
+    if (activeCtrl === ctrl) activeCtrl = null
     generating.value = false
   }
 }

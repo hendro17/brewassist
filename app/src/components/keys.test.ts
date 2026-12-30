@@ -83,4 +83,73 @@ describe('KeySettings BYOK flow', () => {
     expect(el.textContent).toContain('Max 3 keys enforced')
     cleanup()
   })
+
+  it('validates empty fields, duplicate label, failed ping, network error, test default, and default switch/delete guard', async () => {
+    const { default: KeySettings } = await import('../components/KeySettings.vue')
+    const { el, cleanup } = mount(KeySettings)
+
+    // empty fields validation
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(el.textContent).toContain('Fill label')
+
+    // test with no default key
+    const testBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Test default'))!
+    testBtn.click()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(el.textContent).toContain('No default key')
+
+    // failed ping (non-ok)
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 422 })))
+    fill(el, '#k-label', 'k1')
+    fill(el, '#k-url', 'https://example.com/v1')
+    fill(el, '#k-key', 'sk-1')
+    fill(el, '#k-model', 'm1')
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('not saved')
+
+    // network error on ping
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('server unreachable')
+
+    // save two keys, check duplicate label, test default ok & fail, delete default guard, switch default
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200 })))
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    // duplicate label
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('Label already used')
+
+    // add second key
+    fill(el, '#k-label', 'k2')
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+
+    // test default ok & network error
+    testBtn.click()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('Default OK')
+
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down') }))
+    testBtn.click()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('Test failed')
+
+    // try deleting default while >1 key exists
+    const delBtns = [...el.querySelectorAll('button')].filter((b) => b.textContent === 'delete')
+    delBtns[0]!.click()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(el.textContent).toContain('Set new default first')
+
+    // switch default to k2
+    const defBtn = [...el.querySelectorAll('button')].find((b) => b.textContent === 'default')!
+    defBtn.click()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(JSON.parse(localStorage.getItem('brewassist-keys')!)[1].is_default).toBe(true)
+    cleanup()
+  })
 })

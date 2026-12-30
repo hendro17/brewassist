@@ -2,7 +2,7 @@
   <section class="max-w-2xl mx-auto space-y-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight">How was the cup?</h1>
-      <p class="text-sm text-stone-500 mt-1">Rate 0–100. The strongest miss decides the one-variable tune.</p>
+      <p class="text-sm text-stone-600 mt-1">Rate 0–100. The strongest miss decides the one-variable tune.</p>
     </div>
     <div v-if="summary" class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm text-sm text-stone-600">
       {{ summary }}
@@ -61,6 +61,31 @@ const summary = computed(() => {
   if (!rc) return i.origin ? `Brewing ${i.origin} · ${i.brew_mode ?? ''} · ${i.target ?? ''}` : ''
   return `${i.origin ?? ''} · ${rc.brew_mode ?? ''} · ${rc.dose_g}g → ${rc.volume_ml}ml @ ${rc.temp_c === 0 ? 'cold' : rc.temp_c + '°C'} · ${rc.total_time ?? ''}`.replace(/^ · /, '')
 })
-async function save(){ saveError.value=''; saving.value = true; const fb = {...f, saved_at: new Date().toISOString()}; s.setFeedback(fb); try { const res = await fetch('/api/brews', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ inputs: s.inputs, recipe: s.recipe, feedback: fb }) }); const data = await res.json(); if (!res.ok) { saveError.value = Array.isArray(data?.error) ? data.error.join('; ') : `Save failed (${res.status})`; return } adjust.value = data.adjust; saved.value = true; savedMsg.value = `Saved to server (brew #${data.id}) — survives refresh.` } catch { saved.value = true; savedMsg.value = 'Saved locally — survives refresh.' } finally { saving.value = false } }
+const SESSION_KEY = 'brewassist-session'
+let memorySessionId: string | null = null
+function newSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  }
+  return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
+}
+function getSessionId(): string {
+  if (memorySessionId) return memorySessionId
+  try {
+    const existing = localStorage.getItem(SESSION_KEY)
+    if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) {
+      memorySessionId = existing
+      return existing
+    }
+  } catch { /* fall through to ephemeral CSPRNG id */ }
+  const id = newSessionId()
+  memorySessionId = id
+  try { localStorage.setItem(SESSION_KEY, id) } catch { /* memory-only session */ }
+  return id
+}
+async function save(){ saveError.value=''; saving.value = true; const fb = {...f, saved_at: new Date().toISOString()}; s.setFeedback(fb); try { const res = await fetch('/api/brews', { method:'POST', headers:{'Content-Type':'application/json', 'X-Brew-Session': getSessionId()}, body: JSON.stringify({ inputs: s.inputs, recipe: s.recipe, feedback: fb }) }); const data = await res.json(); if (!res.ok) { saveError.value = Array.isArray(data?.error) ? data.error.join('; ') : `Save failed (${res.status})`; return } adjust.value = data.adjust; saved.value = true; savedMsg.value = `Saved to server (brew #${data.id}) — survives refresh.` } catch { saved.value = true; savedMsg.value = 'Saved locally — survives refresh.' } finally { saving.value = false } }
 // BUGFIX: previously only delta.dose_g was applied, so under/over tunes (grind_um/temp_c) silently did nothing.
-function apply(){ if (!adjust.value || adjust.value.tune === 'met') return; const d = adjust.value.delta ?? {}; const next: any = { ...s.inputs }; let hint = ''; if (Number.isFinite(Number(d.dose_g))) { next.dose_g = Math.min(60, Math.max(1, Number(next.dose_g ?? 15) + Number(d.dose_g))); } if (Number.isFinite(Number(d.grind_um))) { next.grind_um_hint = Number(d.grind_um); hint += `Grind ${Number(d.grind_um) > 0 ? '1 step coarser' : '1 step finer'}. ` } if (Number.isFinite(Number(d.temp_c))) { next.temp_hint_c = Number(d.temp_c); hint += `Temp ${d.temp_c}°C. ` } hint += adjust.value.next_tune_hint ?? ''; s.setTuneHint(hint.trim()); s.setInputs(next); r.push('/s2') }</script>
+function apply(){ if (!adjust.value || adjust.value.tune === 'met') return; const d = adjust.value.delta ?? {}; const next: any = { ...s.inputs }; let hint = ''; if (Number.isFinite(Number(d.dose_g))) { next.dose_g = Math.min(60, Math.max(1, Number(next.dose_g ?? 15) + Number(d.dose_g))); } if (Number.isFinite(Number(d.grind_um))) { next.tune_grind_steps = Number(d.grind_um); hint += `Grind ${Number(d.grind_um) > 0 ? '1 step coarser' : '1 step finer'}. ` } if (Number.isFinite(Number(d.temp_c))) { next.tune_temp_c = Number(d.temp_c); hint += `Temp ${d.temp_c}°C. ` } hint += adjust.value.next_tune_hint ?? ''; s.setInputs(next); s.setTuneHint(hint.trim()); r.push('/s2') }</script>

@@ -63,7 +63,7 @@ describe('recipe route', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...bodyBase(),
-        llm_key: { base_url: 'https://example.test/v1', api_key: 'k', model: 'm', label: 'demo' },
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm', label: 'demo' },
       }),
     })
     const data = (await res.json()) as any
@@ -92,7 +92,7 @@ describe('recipe route', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...bodyBase(),
-        llm_key: { base_url: 'https://example.test/v1', api_key: 'k', model: 'm' },
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' },
       }),
     })
     const data = (await res.json()) as any
@@ -124,7 +124,7 @@ describe('recipe route', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...bodyBase(),
-        llm_key: { base_url: 'https://example.test/v1', api_key: 'k', model: 'm' },
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' },
       }),
     })
     const data = (await res.json()) as any
@@ -152,7 +152,7 @@ describe('recipe route', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...bodyBase(),
-        llm_key: { base_url: 'https://example.test/v1', api_key: 'k', model: 'm' },
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' },
       }),
     })
     const data = (await res.json()) as any
@@ -170,7 +170,7 @@ describe('recipe route', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...bodyBase(),
-        llm_key: { base_url: 'https://example.test/v1', api_key: 'k', model: 'm' },
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' },
       }),
     })
     const data = (await res.json()) as any
@@ -178,5 +178,126 @@ describe('recipe route', () => {
     expect(res.status).toBe(503)
     expect(Array.isArray(data.error)).toBe(true)
     expect(data.rule_version).toBe('v1-phase4')
+  })
+
+  it('blocks SSRF base_url (localhost, [::1], IMDS, query suffix) without calling fetch', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    for (const base_url of [
+      'http://127.0.0.1:8080',
+      'http://[::1]:11434',
+      'http://169.254.169.254/latest',
+      'https://example.com/v1?bypass=1',
+    ]) {
+      const res = await recipe.request('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...bodyBase(), llm_key: { base_url, api_key: 'secret-k', model: 'm' } }),
+      })
+      expect(res.status, base_url).toBe(400)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('strips llm_key.api_key before serializing user prompt to LLM', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0}]}' } }] }),
+        { status: 200 },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await recipe.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...bodyBase(),
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'SUPER_SECRET_BYOK_KEY', model: 'm' },
+      }),
+    })
+    expect(res.status).toBe(200)
+    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(sentBody.messages[1].content).not.toContain('SUPER_SECRET_BYOK_KEY')
+    expect(sentBody.messages[1].content).not.toContain('llm_key')
+  })
+
+  it('prevents LLM output from overwriting engine physics fields and rejects null pours or roast-cap violation as 502', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            choices: [{
+              message: {
+                content: '{"volume_ml":240,"temp_c":92,"dose_g":-99,"ratio":99,"brew_mode":"cold-brew","ice_g":999,"pours":[{"step":0,"t_ms":0,"grams":45}]}',
+              },
+            }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    const res = await recipe.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...bodyBase(),
+        llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' },
+      }),
+    })
+    const data = (await res.json()) as any
+    expect(res.status).toBe(200)
+    expect(data.recipe.dose_g).toBe(15)
+    expect(data.recipe.ratio).toBe(16)
+    expect(data.recipe.brew_mode).toBe('hot')
+    expect(data.recipe.ice_g).toBe(0)
+
+    // pours: [null] -> clean 502 (not 500 TypeError)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[null]}' } }] }), { status: 200 }),
+      ),
+    )
+    const rNull = await recipe.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...bodyBase(), llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' } }),
+    })
+    expect(rNull.status).toBe(502)
+
+    // invalid JSON body and non-object JSON body -> 400
+    const rBad = await recipe.request('/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' })
+    expect(rBad.status).toBe(400)
+    const rArr = await recipe.request('/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '[]' })
+    expect(rArr.status).toBe(400)
+
+    // invalid LLM JSON text, cold-brew non-zero temp, negative volume, negative pour grams -> 502
+    for (const content of [
+      'not-json-at-all',
+      '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0,"grams":-5}]}',
+      '{"volume_ml":-10,"temp_c":92,"pours":[{"t_ms":0}]}',
+      JSON.stringify({ volume_ml: 240, temp_c: 92, pours: Array.from({ length: 21 }, (_, idx) => ({ t_ms: idx * 1000 })) }),
+    ]) {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 })))
+      const r502 = await recipe.request('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...bodyBase(), llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' } }),
+      })
+      expect(r502.status, content.slice(0, 30)).toBe(502)
+    }
+
+    // cold-brew temp != 0 -> 502
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: '{"volume_ml":150,"temp_c":90,"pours":[{"t_ms":0}]}' } }] }), { status: 200 })),
+    )
+    const rCold = await recipe.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...bodyBase(), brew_mode: 'cold-brew', llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' } }),
+    })
+    expect(rCold.status).toBe(502)
   })
 })

@@ -237,4 +237,108 @@ describe('Step3 save badge', () => {
     expect(el.textContent).toContain('survives refresh')
     cleanup()
   })
+
+  it('handles server save error, offline fallback, summary rendering, and tune apply', async () => {
+    const { default: Step3 } = await import('../pages/Step3.vue')
+    const { useBrewStore } = await import('../stores/brew')
+    const { el, cleanup } = mount(Step3)
+    const store = useBrewStore()
+    store.setInputs({ origin: 'Gayo', brew_mode: 'hot', target: 'acid', dose_g: 15 })
+    store.setRecipe({ recipe: { brew_mode: 'hot', dose_g: 15, volume_ml: 240, temp_c: 93, total_time: '02:30', pours: [] } })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(el.textContent).toContain('Gayo')
+
+    // server 422 error
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ error: ['bad feedback'] }) })))
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(el.textContent).toContain('bad feedback')
+
+    // offline catch fallback + localStorage throwing falls back to ephemeral CSPRNG session id (not static)
+    const origSet = localStorage.setItem
+    localStorage.setItem = () => { throw new Error('quota') }
+    const fetchMock = vi.fn(async () => { throw new Error('offline') })
+    vi.stubGlobal('fetch', fetchMock)
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    localStorage.setItem = origSet
+    expect(el.textContent).toContain('Saved locally')
+    const sentSession = (fetchMock.mock.calls as any[])[0]?.[1]?.headers?.['X-Brew-Session']
+    expect(sentSession).toBeTruthy()
+    expect(sentSession).not.toBe('local-fallback-session-id')
+
+    // under-extracted tune + apply button updates tune_grind_steps / tune_temp_c / dose_g
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: 2,
+          adjust: { tune: 'under', delta: { grind_um: -1, temp_c: 1, dose_g: 1 }, next_tune_hint: 'Finer grind.' },
+        }),
+      })),
+    )
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await new Promise((r) => setTimeout(r, 20))
+    const applyBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Apply'))!
+    applyBtn.click()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(store.inputs.tune_grind_steps).toBe(-1)
+    expect(store.inputs.tune_temp_c).toBe(1)
+    expect(store.inputs.dose_g).toBe(16)
+    expect(store.tune_hint).toContain('1 step finer')
+    cleanup()
+  })
+
+  it('renders App shell navigation links and Step1 brew mode toggle', async () => {
+    const { default: App } = await import('../App.vue')
+    const { el, cleanup } = mount(App)
+    expect(el.textContent).toContain('BrewAssist')
+    expect(el.textContent).toContain('1 · Inputs')
+    cleanup()
+
+    const { default: Step1 } = await import('../pages/Step1.vue')
+    const s1 = mount(Step1)
+    const iceBtn = [...s1.el.querySelectorAll('button')].find((b) => b.textContent?.includes('Ice flash'))!
+    iceBtn.click()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(s1.el.textContent).toContain('flash-chill')
+    // exercise text input bindings on Step1
+    for (const id of ['#f-roastery', '#f-origin', '#f-variety', '#f-date']) {
+      const inp = s1.el.querySelector(id) as HTMLInputElement | null
+      if (inp) { inp.value = id === '#f-date' ? '2026-12-20' : 'Gayo'; inp.dispatchEvent(new Event('input')) }
+    }
+    s1.cleanup()
+
+    // exercise Step2 timer controls (Start/Pause/Reset/Beep) + corrupted localStorage keys
+    localStorage.setItem('brewassist-keys', '{corrupted')
+    const { default: Step2 } = await import('../pages/Step2.vue')
+    const s2 = mount(Step2)
+    const genBtn = [...s2.el.querySelectorAll('button')].find((b) => b.textContent?.includes('Generate'))!
+    genBtn.click()
+    await new Promise((r) => setTimeout(r, 10))
+    expect(s2.el.textContent).toContain('Saved keys unreadable')
+    const { useBrewStore } = await import('../stores/brew')
+    useBrewStore().setRecipe({
+      recipe: {
+        dose_g: 15, volume_ml: 225, temp_c: 92, total_time: '02:15', total_ms: 135000,
+        ice_g: 90, hot_ml: 135, bloom_g: 30, bloom_s: 35, brew_mode: 'ice-flash',
+        pours: [
+          { step: 0, t_ms: 0, grams: 90, method: 'ice in server', agitation: 'none', note: 'ice' },
+          { step: 0, t_ms: 0, grams: 30, method: 'bloom center', agitation: 'swirl once', note: 'bloom' },
+          { step: 1, t_ms: 35000, grams: 105, method: 'spiral slow', agitation: 'medium', note: 'pour 1' },
+        ],
+      },
+    })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(s2.el.textContent).toContain('90g ice')
+    for (const label of ['Start', 'Pause', 'Reset']) {
+      const btn = [...s2.el.querySelectorAll('button')].find((b) => b.textContent?.includes(label))
+      btn?.click()
+    }
+    const beepBtn = s2.el.querySelector('button[aria-label="Test beep"]') as HTMLButtonElement | null
+    beepBtn?.click()
+    s2.cleanup()
+  })
 })

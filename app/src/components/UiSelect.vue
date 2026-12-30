@@ -1,6 +1,6 @@
 <template>
   <SelectRoot :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)">
-    <SelectTrigger :id="id" :aria-label="label" class="border border-stone-300 p-2.5 w-full flex justify-between items-center bg-white rounded-lg min-h-[44px] text-left">
+    <SelectTrigger :id="id" :aria-label="label" class="field-input flex justify-between items-center text-left">
       <SelectValue :placeholder="placeholder" />
       <span aria-hidden="true" class="text-stone-400">▾</span>
     </SelectTrigger>

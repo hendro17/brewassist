@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { callBrewLlm, parseRecipeJson, type LlmKey } from './llm.js'
 
 const key: LlmKey = {
-  base_url: 'https://example.test/v1',
+  base_url: 'https://example.com/v1',
   api_key: 'test-key',
   model: 'test-model',
 }
@@ -86,5 +86,23 @@ describe('callBrewLlm SSE tolerance', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(sse, { status: 200 })))
     const out = await callBrewLlm(key, { dose_g: 15 })
     expect(out.text).toBe('{"a"1}')
+  })
+
+  it('parses markdown-fenced JSON and rejects non-object JSON', () => {
+    const parsed = parseRecipeJson('```json\n{"volume_ml":240,"temp_c":92}\n```')
+    expect(parsed.volume_ml).toBe(240)
+    expect(() => parseRecipeJson('null')).toThrow('LLM JSON must be an object')
+  })
+
+  it('rejects blocked base_url directly and skips 5xx retry when signal is aborted', async () => {
+    await expect(callBrewLlm({ ...key, base_url: 'http://169.254.169.254' }, {})).rejects.toMatchObject({ status: 400 })
+    const ac = new AbortController()
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      ac.abort()
+      return new Response('down', { status: 503 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(callBrewLlm(key, { dose_g: 15 }, ac.signal)).rejects.toMatchObject({ status: 503 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

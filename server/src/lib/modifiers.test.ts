@@ -103,4 +103,21 @@ describe('computeModifiers', () => {
     expect(m.age_days).toBe(14)
     expect(Number.isFinite(m.grind_um)).toBe(true)
   })
+
+  it('tune_grind_steps shifts grind (finer negative, 60um/step)', () => {
+    const finer = computeModifiers({ ...base, tune_grind_steps: -1 })
+    const coarser = computeModifiers({ ...base, tune_grind_steps: 1 })
+    expect(finer.grind_um).toBe(580) // 640 - 60
+    expect(coarser.grind_um).toBe(700) // 640 + 60
+  })
+
+  it('tune_temp_c applies before roast cap clamp', () => {
+    expect(computeModifiers({ ...base, tune_temp_c: -1 }).temp_c).toBe(91.5) // 92.5 - 1
+    expect(computeModifiers({ ...base, altitude_masl: 800, tune_temp_c: 1 }).temp_c).toBe(91.5) // 91.5 -1 +1
+  })
+
+  it('tune grind clamps into per-mode validator band (moka 300-400)', () => {
+    expect(computeModifiers({ ...base, brew_mode: 'moka', tune_grind_steps: -1 }).grind_um).toBe(300)
+    expect(computeModifiers({ ...base, brew_mode: 'moka', tune_grind_steps: 1 }).grind_um).toBe(400)
+  })
 })

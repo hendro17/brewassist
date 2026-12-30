@@ -3,21 +3,40 @@ import { createServer } from 'node:http'
 import app from './index.js'
 
 const port = Number(process.env.PORT ?? 3000)
+const host = process.env.HOST ?? '127.0.0.1'
+const MAX_BODY_BYTES = 64 * 1024
 
 createServer(async (req, res) => {
-  const url = `http://localhost:${port}${req.url}`
+  const url = `http://${host}:${port}${req.url}`
+  const ac = new AbortController()
+  res.on('close', () => {
+    if (!res.writableEnded) ac.abort()
+  })
   const chunks: Buffer[] = []
-  for await (const c of req) chunks.push(c as Buffer)
+  let total = 0
+  for await (const c of req) {
+    const buf = c as Buffer
+    total += buf.byteLength
+    if (total > MAX_BODY_BYTES) {
+      res.writeHead(413, { 'Content-Type': 'application/json' }).end('{"error":["payload too large"]}')
+      req.destroy()
+      return
+    }
+    chunks.push(buf)
+  }
   const body = Buffer.concat(chunks)
   try {
     const r = await app.request(url, {
       method: req.method,
       headers: req.headers as Record<string, string>,
       body: body.length ? body : undefined,
+      signal: ac.signal,
     })
+    if (res.writableEnded || res.destroyed) return
     res.writeHead(r.status, Object.fromEntries(r.headers.entries()))
     res.end(Buffer.from(await r.arrayBuffer()))
-  } catch (e: any) {
-    res.writeHead(500).end(String(e?.message ?? e))
+  } catch {
+    if (res.writableEnded || res.destroyed) return
+    res.writeHead(500, { 'Content-Type': 'application/json' }).end('{"error":["internal server error"]}')
   }
-}).listen(port, () => console.log(`brewassist server on :${port}`))
+}).listen(port, host, () => console.log(`brewassist server on http://${host}:${port}`))

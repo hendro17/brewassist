@@ -19,7 +19,8 @@ const AXIS_POURS: Record<string, { n: number; method: string; agitation: string 
 }
 
 export function buildEngineRecipe(inputs: any, mods: any) {
-  const dose_g = Number(inputs.dose_g ?? 15)
+  const rawDose = Number(inputs.dose_g ?? 15)
+  const dose_g = Number.isFinite(rawDose) && rawDose > 0 ? Math.min(60, Math.max(1, rawDose)) : 15
   const ratio = mods.ratio ?? 16
   const volume_ml = dose_g * ratio
   const brew_mode = ['ice-flash', 'aeropress-ice', 'french-press', 'cold-brew', 'cold-drip', 'moka', 'tubruk'].includes(mods.brew_mode) ? mods.brew_mode : 'hot'
@@ -41,7 +42,8 @@ export function buildEngineRecipe(inputs: any, mods: any) {
   const hot_ml = volume_ml - ice_g
   const bloom_g = Math.min(dose_g * mods.bloom_mult, hot_ml)
   const bloom_s = mods.bloom_s
-  const axis = AXIS_POURS[inputs.target] ?? AXIS_POURS.balance
+  const axisKey = typeof inputs.target === 'string' && Object.hasOwn(AXIS_POURS, inputs.target) ? inputs.target : 'balance'
+  const axis = AXIS_POURS[axisKey]
   const rest_g = hot_ml - bloom_g
   const per = Math.round(rest_g / axis.n)
   const pours: Pour[] = []
@@ -58,7 +60,7 @@ export function buildEngineRecipe(inputs: any, mods: any) {
     acc += g
     // 30s spacing between pours, deterministic
     t += 30000
-    pours.push({ step: i, t_ms: t, grams: g, method: axis.method, agitation: axis.agitation, note: `${inputs.target} pour ${i}/${axis.n}` })
+    pours.push({ step: i, t_ms: t, grams: g, method: axis.method, agitation: axis.agitation, note: `${axisKey} pour ${i}/${axis.n}` })
   }
   const total_ms = t + 45000 // drawdown
   const mm = String(Math.floor(total_ms / 60000)).padStart(2, '0')
