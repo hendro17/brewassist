@@ -52,13 +52,13 @@ describe('trial smoke (LLM required)', () => {
   })
 
   it('unknown target falls back to balance axis (LLM), never 500', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 92, pours: [{ step: 0, t_ms: 0 }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 92, pours: [{ step: 0, t_ms: 0, grams: 240 }] })))
     const { status } = await post('/api/recipe', { ...base, target: 'rocket-fuel', llm_key: KEY })
     expect(status).toBe(200)
   })
 
   it('ice-flash end-to-end (LLM): 225ml split 90 ice / 135 hot', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 225, temp_c: 92, pours: [{ step: 0, t_ms: 0 }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 225, temp_c: 92, pours: [{ step: 0, t_ms: 0, grams: 135 }] })))
     const { status, data } = await post('/api/recipe', { ...base, target: 'sweet', brew_mode: 'ice-flash', llm_key: KEY })
     expect(status).toBe(200)
     expect(data.recipe.brew_mode).toBe('ice-flash')
@@ -68,7 +68,7 @@ describe('trial smoke (LLM required)', () => {
   })
 
   it('cold-brew end-to-end (LLM): 150ml steep', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 150, temp_c: 0, pours: [{ step: 0, t_ms: 0, method: 'immersion steep' }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 150, temp_c: 0, pours: [{ step: 0, t_ms: 0, grams: 150, method: 'immersion steep' }] })))
     const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'cold-brew', llm_key: KEY })
     expect(status).toBe(200)
     expect(data.recipe.brew_mode).toBe('cold-brew')
@@ -77,7 +77,7 @@ describe('trial smoke (LLM required)', () => {
   })
 
   it('french-press end-to-end (LLM): 240ml single steep', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 91, pours: [{ step: 0, t_ms: 0 }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 91.5, pours: [{ step: 0, t_ms: 0, grams: 240 }] })))
     const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'french-press', llm_key: KEY })
     expect(status).toBe(200)
     expect(data.recipe.brew_mode).toBe('french-press')
@@ -86,7 +86,7 @@ describe('trial smoke (LLM required)', () => {
   })
 
   it('moka end-to-end (LLM, target acid forced body): 210ml', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 210, temp_c: 91, pours: [{ step: 0, t_ms: 0 }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 210, temp_c: 91.5, pours: [{ step: 0, t_ms: 0, grams: 210 }] })))
     const { status, data } = await post('/api/recipe', { ...base, target: 'acid', brew_mode: 'moka', llm_key: KEY })
     expect(status).toBe(200)
     expect(data.recipe.brew_mode).toBe('moka')
@@ -94,7 +94,7 @@ describe('trial smoke (LLM required)', () => {
   })
 
   it('tubruk end-to-end (LLM): 240ml settle', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 92, pours: [{ step: 0, t_ms: 0, method: 'immersion steep' }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(llm({ volume_ml: 240, temp_c: 91.5, pours: [{ step: 0, t_ms: 0, grams: 240, method: 'immersion steep' }] })))
     const { status, data } = await post('/api/recipe', { ...base, target: 'balance', brew_mode: 'tubruk', llm_key: KEY })
     expect(status).toBe(200)
     expect(data.recipe.brew_mode).toBe('tubruk')

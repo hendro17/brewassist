@@ -51,7 +51,7 @@ describe('recipe route', () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0},{"t_ms":30000}]}' } }],
+            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0,"grams":120},{"t_ms":30000,"grams":120}]}' } }],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -80,7 +80,7 @@ describe('recipe route', () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"step":0,"time":0},{"step":1,"time":75}]}' } }],
+            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"step":0,"time":0,"grams":120},{"step":1,"time":75,"grams":120}]}' } }],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -112,7 +112,7 @@ describe('recipe route', () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"step":0,"t_ms":0},{"step":1,"t_ms":130000}],"total_time":"02:45","total_ms":180000}' } }],
+            choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"step":0,"t_ms":0,"grams":120},{"step":1,"t_ms":130000,"grams":120}],"total_time":"02:45","total_ms":180000}' } }],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
@@ -132,6 +132,57 @@ describe('recipe route', () => {
     // LLM-claimed totals ignored; derived: 130000 + 45000 = 175000 -> 02:55
     expect(data.recipe.total_ms).toBe(175000)
     expect(data.recipe.total_time).toBe('02:55')
+  })
+
+  it('preserves engine durations and required steps for immersion modes', async () => {
+    const modes = [
+      { brew_mode: 'french-press', volume_ml: 240, temp_c: 91.5, total_ms: 240000, total_time: '04:00' },
+      { brew_mode: 'cold-brew', volume_ml: 150, temp_c: 0, total_ms: 14 * 3600000, total_time: '14h 00m' },
+      { brew_mode: 'cold-drip', volume_ml: 150, temp_c: 0, total_ms: 3.5 * 3600000, total_time: '3h 30m' },
+      { brew_mode: 'moka', volume_ml: 240, temp_c: 91.5, total_ms: 300000, total_time: '05:00' },
+      { brew_mode: 'tubruk', volume_ml: 240, temp_c: 91.5, total_ms: 240000, total_time: '04:00' },
+      { brew_mode: 'aeropress-ice', volume_ml: 240, temp_c: 92, total_ms: 90000, total_time: '01:30' },
+    ]
+    for (const mode of modes) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ volume_ml: mode.volume_ml, temp_c: mode.temp_c, pours: [{ t_ms: 0, grams: mode.volume_ml }] }) } }],
+          }), { status: 200 }),
+        ),
+      )
+      const res = await recipe.request('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...bodyBase(), brew_mode: mode.brew_mode, llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' } }),
+      })
+      const data = (await res.json()) as any
+      expect(res.status, mode.brew_mode).toBe(200)
+      expect(data.recipe.total_ms, mode.brew_mode).toBe(mode.total_ms)
+      expect(data.recipe.total_time, mode.brew_mode).toBe(mode.total_time)
+      expect(data.recipe.pours[0].method, mode.brew_mode).toBe('immersion steep')
+    }
+  })
+
+  it('preserves the engine ice cue for ice-flash recipes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({
+          choices: [{ message: { content: '{"volume_ml":225,"temp_c":92,"pours":[{"t_ms":0,"grams":135}]}' } }],
+        }), { status: 200 }),
+      ),
+    )
+    const res = await recipe.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...bodyBase(), target: 'sweet', brew_mode: 'ice-flash', llm_key: { base_url: 'https://example.com/v1', api_key: 'k', model: 'm' } }),
+    })
+    const data = (await res.json()) as any
+    expect(res.status).toBe(200)
+    expect(data.recipe.pours[0].method).toBe('ice in server')
+    expect(data.recipe.pours[0].grams).toBe(90)
   })
 
   it('returns 502 when llm output shape is invalid (no engine fallback)', async () => {
@@ -202,7 +253,7 @@ describe('recipe route', () => {
   it('strips llm_key.api_key before serializing user prompt to LLM', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
-        JSON.stringify({ choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0}]}' } }] }),
+        JSON.stringify({ choices: [{ message: { content: '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0,"grams":240}]}' } }] }),
         { status: 200 },
       ),
     )
@@ -229,7 +280,7 @@ describe('recipe route', () => {
           JSON.stringify({
             choices: [{
               message: {
-                content: '{"volume_ml":240,"temp_c":92,"dose_g":-99,"ratio":99,"brew_mode":"cold-brew","ice_g":999,"pours":[{"step":0,"t_ms":0,"grams":45}]}',
+                content: '{"volume_ml":240,"temp_c":92,"dose_g":-99,"ratio":99,"brew_mode":"cold-brew","ice_g":999,"pours":[{"step":0,"t_ms":0,"grams":240}]}',
               },
             }],
           }),
@@ -277,6 +328,8 @@ describe('recipe route', () => {
       'not-json-at-all',
       '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0,"grams":-5}]}',
       '{"volume_ml":-10,"temp_c":92,"pours":[{"t_ms":0}]}',
+      '{"volume_ml":239,"temp_c":92,"pours":[{"t_ms":0,"grams":240}]}',
+      '{"volume_ml":240,"temp_c":92,"pours":[{"t_ms":0,"grams":239}]}',
       JSON.stringify({ volume_ml: 240, temp_c: 92, pours: Array.from({ length: 21 }, (_, idx) => ({ t_ms: idx * 1000 })) }),
     ]) {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 })))
@@ -291,7 +344,7 @@ describe('recipe route', () => {
     // cold-brew temp != 0 -> 502
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: '{"volume_ml":150,"temp_c":90,"pours":[{"t_ms":0}]}' } }] }), { status: 200 })),
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: '{"volume_ml":150,"temp_c":90,"pours":[{"t_ms":0,"grams":150}]}' } }] }), { status: 200 })),
     )
     const rCold = await recipe.request('/', {
       method: 'POST',

@@ -97,7 +97,7 @@ describe('keys ping guard', () => {
     expect(r.data.valid).toBe(false)
   })
 
-  it('422 on non-pong reply', async () => {
+  it('accepts any non-empty 200 reply', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -116,6 +116,20 @@ describe('keys ping guard', () => {
     const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
     expect(r.status).toBe(200)
     expect(r.data.valid).toBe(true)
+  })
+
+  it('parses normal SSE delta chunks', async () => {
+    const body = [
+      'data: {"choices":[{"delta":{"content":"po"}}]}',
+      'data: {"choices":[{"delta":{"content":"ng!"}}]}',
+      'data: [DONE]',
+      '',
+    ].join('\n')
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => body })))
+    const r = await ping({ base_url: 'https://api.openai.com/v1', api_key: 'k', model: 'm' })
+    expect(r.status).toBe(200)
+    expect(r.data.valid).toBe(true)
+    expect(r.data.reply).toBe('pong!')
   })
 
   it('blocks IPv6 [::1], IMDS, query/fragment bypass, and invalid JSON', async () => {

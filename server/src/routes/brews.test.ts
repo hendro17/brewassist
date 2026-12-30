@@ -52,6 +52,15 @@ describe('brews route & API request guards', () => {
     expect(rStr.status).toBe(422)
   })
 
+  it('limits brew payloads by UTF-8 byte size', async () => {
+    const r = await app.request('/api/brews', {
+      method: 'POST',
+      headers: jsonHeaders(SESSION_A),
+      body: JSON.stringify({ ...brew, inputs: { text: 'é'.repeat(17000) } }),
+    })
+    expect(r.status).toBe(413)
+  })
+
   it('blocks non-JSON Content-Type (415), cross-site Origin/Sec-Fetch-Site (403), and oversized payload (413)', async () => {
     const rText = await app.request('/api/brews', {
       method: 'POST',
@@ -68,6 +77,13 @@ describe('brews route & API request guards', () => {
       body: JSON.stringify(brew),
     })
     expect(rCrossOrigin.status).toBe(403)
+
+    const rViteProxy = await app.request('http://127.0.0.1:3000/api/brews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Host: 'localhost:5173', Origin: 'http://localhost:5173' },
+      body: JSON.stringify(brew),
+    })
+    expect(rViteProxy.status).toBe(401)
 
     const rSecFetch = await app.request('http://localhost/api/brews', {
       method: 'POST',

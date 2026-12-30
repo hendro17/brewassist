@@ -8,11 +8,11 @@ describe('suggestAdjust C7', () => {
     expect(r.delta.grind_um).toBe(-1)
   })
 
-  it('sweet low + body heavy = over, coarser + cooler', () => {
+  it('sweet low + body heavy = over, one-variable coarser tune', () => {
     const r = suggestAdjust({ sweet: 40, acid: 60, body: 85 })
     expect(r.tune).toBe('over')
     expect(r.delta.grind_um).toBe(1)
-    expect(r.delta.temp_c).toBe(-1)
+    expect(r.delta).toEqual({ grind_um: 1 })
   })
 
   it('body low thin = weak, dose +1', () => {

@@ -61,7 +61,7 @@ export const brewsRoute = new Hono()
       : null
     const adjust = fbCheck.scores ? suggestAdjust({ sweet: fbCheck.scores[0], acid: fbCheck.scores[1], body: fbCheck.scores[2] }) : null
     const row = { id: nextId++, inputs: body.inputs, recipe: body.recipe, feedback: fb, adjust, saved_at: new Date().toISOString() }
-    if (JSON.stringify(row).length > MAX_ROW_BYTES) {
+    if (Buffer.byteLength(JSON.stringify(row), 'utf8') > MAX_ROW_BYTES) {
       return c.json({ error: ['brew payload too large'] }, 413)
     }
     storeRow(sessionId, row)

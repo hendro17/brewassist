@@ -43,28 +43,36 @@ function fmtTotal(ms: number): string {
   return `${mm}:${ss}`
 }
 
+function fmtImmersionTotal(ms: number): string {
+  const hours = Math.floor(ms / 3600000)
+  if (hours > 0) return `${hours}h ${String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0')}m`
+  return fmtTotal(ms)
+}
+
 function isInvalidTemp(temp: unknown, cap: [number, number]): boolean {
   if (typeof temp !== 'number' || !Number.isFinite(temp)) return true
   return temp < cap[0] || temp > cap[1]
 }
 
 function isInvalidGrams(grams: unknown): boolean {
-  if (grams === undefined) return false
   if (typeof grams !== 'number' || !Number.isFinite(grams)) return true
   return grams < 0
 }
 
-function checkPoursShape(pours: unknown): string | null {
+function checkPoursShape(pours: unknown, expectedVolume: number): string | null {
   if (!Array.isArray(pours) || pours.length === 0) return 'llm pours empty'
   if (pours.length > MAX_LLM_POURS) return 'llm pours exceed maximum'
   let prev = -1
+  let totalGrams = 0
   for (const p of pours) {
     const t = pourTimeMs(p)
     if (!Number.isFinite(t) || t < 0) return 'llm pours time not ascending'
     if (t <= prev) return 'llm pours time not ascending'
     if (isInvalidGrams(p.grams)) return 'llm pour grams invalid'
+    totalGrams += p.grams
     prev = t
   }
+  if (Math.abs(totalGrams - expectedVolume) > 0.5) return 'llm pour grams total does not match volume'
   return null
 }
 
@@ -73,11 +81,13 @@ function isInvalidVolume(vol: unknown): boolean {
   return vol <= 0
 }
 
-function llmShapeErrors(llm: any, mods: any): string[] {
+function llmShapeErrors(llm: any, mods: any, engine: any): string[] {
   const errs: string[] = []
   const cold = mods.brew_mode === 'cold-brew' || mods.brew_mode === 'cold-drip'
   if (isInvalidVolume(llm.volume_ml)) {
     errs.push('llm volume_ml invalid')
+  } else if (llm.volume_ml !== engine.volume_ml) {
+    errs.push('llm volume_ml does not match engine')
   }
   const cap: [number, number] = Array.isArray(mods.temp_cap) ? mods.temp_cap : [88, 94]
   if (cold) {
@@ -85,13 +95,14 @@ function llmShapeErrors(llm: any, mods: any): string[] {
   } else if (isInvalidTemp(llm.temp_c, cap)) {
     errs.push(`llm temp_c out of ${cap[0]}-${cap[1]}`)
   }
-  const pourErr = checkPoursShape(llm.pours)
+  const expectedPourVolume = engine.brew_mode === 'ice-flash' ? engine.hot_ml : engine.volume_ml
+  const pourErr = checkPoursShape(llm.pours, expectedPourVolume)
   if (pourErr) errs.push(pourErr)
   return errs
 }
 
 function pickLlmFields(llm: any): Record<string, unknown> {
-  const safe: Record<string, unknown> = { volume_ml: llm.volume_ml, temp_c: llm.temp_c }
+  const safe: Record<string, unknown> = { temp_c: llm.temp_c }
   if (typeof llm.grind_setting === 'string') safe.grind_setting = llm.grind_setting
   if (typeof llm.expected_cup === 'string') safe.expected_cup = llm.expected_cup
   if (typeof llm.next_tune_hint === 'string') safe.next_tune_hint = llm.next_tune_hint
@@ -116,18 +127,23 @@ async function handleLlm(c: any, body: any, mods: any, engine: any) {
     } catch (e: any) {
       return c.json({ error: [`LLM invalid JSON: ${String(e?.message ?? e)}`], rule_version: RULE_VERSION }, 502)
     }
-    const shapeErrs = llmShapeErrors(llm, mods)
+    const shapeErrs = llmShapeErrors(llm, mods, engine)
     if (shapeErrs.length > 0) {
       return c.json({ error: shapeErrs, rule_version: RULE_VERSION }, 502)
     }
     const llmPours = normalizePours(llm.pours)
-    const total_ms = (llmPours.at(-1)?.t_ms ?? 0) + 45000
+    const immersion = engine.pours.some((p: any) => p.method === 'immersion steep')
+    const requiredPours = engine.pours.filter((p: any) => p.method === 'ice in server')
+    const pours = immersion
+      ? engine.pours
+      : [...requiredPours, ...llmPours.filter((p) => p.method !== 'ice in server')]
+    const total_ms = immersion ? engine.total_ms : (llmPours.at(-1)?.t_ms ?? 0) + 45000
     const merged = {
       ...engine,
       ...pickLlmFields(llm),
-      pours: llmPours,
+      pours,
       total_ms,
-      total_time: fmtTotal(total_ms),
+      total_time: immersion ? fmtImmersionTotal(total_ms) : fmtTotal(total_ms),
       mods,
       status: 'llm',
     }

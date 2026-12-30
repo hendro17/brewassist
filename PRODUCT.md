@@ -29,7 +29,7 @@ Three-stage wizard: (1) inputs — beans, hardware, goal; (2) resume + recipe + 
 - Native Web Audio brew timer with pre-pour cues.
 - PWA-installable Vue3 + Pinia + Tailwind + Shadcn-Vue app with Hono backend (existing codebase answers the stack; no Stack section).
 - Planned, not built: Supabase persistence (replacing in-memory brews + hardware API), per-grinder click map, admin panel for KB verification.
-- Open: whether LLM output stays validator-gated with engine fallback (current implementation) or goes pure-LLM per the positioning above; auth skipped in early builds, roles planned.
+- Open: whether to add engine fallback for invalid LLM output (current implementation returns 502) or go pure-LLM per the positioning above; auth skipped in early builds, roles planned.
 
 ## Evidence on Hand
 

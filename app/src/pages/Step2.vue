@@ -133,7 +133,7 @@ async function gen() {
   activeCtrl?.abort()
   const ctrl = new AbortController()
   activeCtrl = ctrl
-  const t = setTimeout(() => ctrl.abort(new Error('recipe timeout after 90s — LLM slow, no fallback; retry Generate')), 90000)
+  const t = setTimeout(() => ctrl.abort(new DOMException('recipe timeout after 90s — LLM slow, no fallback; retry Generate', 'AbortError')), 90000)
   try {
     const r = await fetch('/api/recipe', {
       method: 'POST',

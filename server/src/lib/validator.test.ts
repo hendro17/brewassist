@@ -80,6 +80,11 @@ describe('validateRecipe KB gates', () => {
   })
 
   it('accepts aeropress-ice with ok split', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'aeropress-ice', ice_split_ok: true } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects aeropress-ice with invalid split', () => {
     const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'aeropress-ice', ice_split_ok: false } })
     expect(r.ok).toBe(false)
   })

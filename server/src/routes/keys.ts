@@ -10,8 +10,21 @@ function isNonEmptyString(v: unknown): v is string {
 }
 
 function parsePingReply(raw: string): string {
-  // Local gateways (OpenRouter-local, ollama wrappers) may answer with an SSE
-  // stream (JSON payload with "data: [DONE]" trailer glued on).
+  const chunks: string[] = []
+  for (const line of raw.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) continue
+    const payload = trimmed.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    try {
+      const data = JSON.parse(payload)
+      const content = data?.choices?.[0]?.delta?.content ?? data?.choices?.[0]?.message?.content
+      if (typeof content === 'string') chunks.push(content)
+    } catch { /* skip malformed SSE chunks */ }
+  }
+  if (chunks.length > 0) return chunks.join('')
+
+  // Some local gateways glue a data: [DONE] trailer onto a complete JSON reply.
   const cut = raw.indexOf('data:')
   const payload = (cut >= 0 ? raw.slice(0, cut) : raw).trim()
   let data: any = {}

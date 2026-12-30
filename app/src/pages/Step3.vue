@@ -70,7 +70,7 @@ function newSessionId(): string {
     crypto.getRandomValues(bytes)
     return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
   }
-  return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
+  throw new Error('Secure random number generation is unavailable')
 }
 function getSessionId(): string {
   if (memorySessionId) return memorySessionId
