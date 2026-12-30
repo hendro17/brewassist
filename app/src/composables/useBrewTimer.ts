@@ -4,8 +4,9 @@ import { ref, computed, onUnmounted, toValue, watch, type MaybeRef } from 'vue'
 // States: idle, pouring, done. Pause keeps offset.
 // Accepts refs so Step2 can pass computed recipe (snapshot would freeze at empty).
 export type PourStep = { step: number; t_ms: number; grams: number; method: string; note?: string }
+export type Cue = { t_ms: number; label: string; pourStep?: number }
 
-export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<number>) {
+export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<number>, cues?: MaybeRef<Cue[]>) {
   const elapsed = ref(0)
   const running = ref(false)
   const state = computed(() => {
@@ -14,10 +15,21 @@ export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<num
     return 'pouring'
   })
   const nextPour = computed(() => toValue(pours).find((p) => p.t_ms > elapsed.value) ?? null)
+  // Cue schedule: bloom-end + every pour. Done is handled separately in tick().
+  // Falls back to pour times when the recipe has no explicit cues (e.g. immersion).
+  const cueList = computed<Cue[]>(() => {
+    const c = toValue(cues)
+    if (c && c.length > 0) return [...c].sort((a, b) => a.t_ms - b.t_ms)
+    return toValue(pours)
+      .filter((p) => p.t_ms > 0)
+      .map((p) => ({ t_ms: p.t_ms, label: `step ${p.step}`, pourStep: p.step }))
+      .sort((a, b) => a.t_ms - b.t_ms)
+  })
+  const nextCue = computed(() => cueList.value.find((c) => c.t_ms > elapsed.value) ?? null)
   let raf = 0
   let last = 0
   let ctx: AudioContext | null = null
-  const ticked = new Set<number>()
+  const ticked = new Set<string>()
 
   function beep() {
     try {
@@ -35,15 +47,17 @@ export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<num
     }
   }
 
-  function isDue(p: PourStep): boolean {
-    const remain = p.t_ms - elapsed.value
+  function isDue(t_ms: number): boolean {
+    const remain = t_ms - elapsed.value
     return remain <= 800 && remain > 0
   }
 
   function maybeBeep() {
-    const n = nextPour.value
-    if (!n || !isDue(n) || ticked.has(n.step)) return
-    ticked.add(n.step)
+    const n = nextCue.value
+    if (!n || !isDue(n.t_ms)) return
+    const key = `${n.t_ms}:${n.label}`
+    if (ticked.has(key)) return
+    ticked.add(key)
     beep()
   }
 
@@ -63,6 +77,8 @@ export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<num
 
   function start() {
     if (running.value) return
+    // Audible "go": bloom starts at t=0, so confirm start immediately.
+    if (elapsed.value <= 0) beep()
     running.value = true
     last = 0
     raf = requestAnimationFrame(tick)
@@ -82,5 +98,5 @@ export function useBrewTimer(pours: MaybeRef<PourStep[]>, total_ms: MaybeRef<num
   watch(() => toValue(total_ms), () => reset())
 
   onUnmounted(() => cancelAnimationFrame(raf))
-  return { elapsed, running, state, nextPour, start, pause, reset, beep }
+  return { elapsed, running, state, nextPour, nextCue, cueList, start, pause, reset, beep }
 }

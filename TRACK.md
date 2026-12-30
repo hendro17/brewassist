@@ -77,7 +77,65 @@ Audit format: ID, task, status (TODO/WIP/DONE), evidence (commit/config/file), d
 |----|------|--------|----------|------|
 | T9.1 | Server smoke test (health + engine recipe + stale + validator) | DONE | server/src/trial-smoke.test.ts 4/4 | 2026-10-31 |
 | T9.2 | Dev trial E2E (app :5174 + serve.ts :3000 + proxy recipe) | DONE | 5173 milik idaman-jr → brewassist pindah 5174; sweet 225ml via /api/recipe | 2026-10-31 |
-| T9.3 | Commit trial artifacts + stop dev servers | TODO | - | - |
+| T9.3 | Commit trial artifacts + stop dev servers | DONE | superseded: waves 10-13 committed (af10ee3/a7f4dcf/c74b0a5), no stray dev servers | 2026-11-04 |
+
+## Wave 14 — Next (TODO)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T14.1 | Supabase persist (ganti brews in-memory + hardware API) | TODO | - | - |
+| T14.2 | Click-map grinder (delta grind_um → klik per grinder) | TODO | seed B6 um_per_click ada, belum dipakai | - |
+| T14.3 | LLM prompt update (tahu 8 mode + ice_g/hot_ml) | TODO | - | - |
+| T14.4 | Admin panel (KB verify verified=false) | TODO | admin/ kosong | - |
+
+## Wave 10 — Brew Mode Hot/Ice (P0.1-2)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T10.1 | `brew_mode` selector Step1 (hot/ice-flash) | DONE | Step1.vue brew_mode dropdown, default hot | 2026-11-04 |
+| T10.2 | Engine flash-chill 60/40 + grind -30um + temp +1C | DONE | modifiers.ts brew_mode, pours.ts ice_g/hot_ml, smoke 225→90/135 | 2026-11-04 |
+| T10.3 | Validator ice-split gate | DONE | validator.ts ice_split_ok, route derives from engine | 2026-11-04 |
+| T10.4 | Tests 59/59 + typecheck + graph low risk | DONE | vitest 13 files, detect-changes low | 2026-11-04 |
+
+## Wave 11 — P0 Lengkap: Immersion + Validator Aware (P0.3-4)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T11.1 | Selector 5 mode (hot/ice-flash/french-press/cold-brew/cold-drip) | DONE | Step1.vue 5 options | 2026-11-04 |
+| T11.2 | Engine immersion branch (press 4min, cold-brew 14h, drip 3.5h) | DONE | pours.ts buildImmersion, modifiers coarse fix + ratio 1:10 | 2026-11-04 |
+| T11.3 | Validator aware mode (skip bloom/temp cold, grind bands) | DONE | validator.ts cold 1:10-12 + grind bands | 2026-11-04 |
+| T11.4 | Tests 69/69 + typecheck + graph low | DONE | vitest 13 files, smoke press/brew e2e | 2026-11-04 |
+
+## Wave 12 — P1 Lengkap: Feedback Loop + Save Backend
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T12.1 | C7 suggestAdjust (under/over/weak/met) | DONE | adjust.ts + 4 tests | 2026-11-04 |
+| T12.2 | POST /api/brews persist + GET list | DONE | brews.ts in-memory + 4 tests (shortcut: Supabase later) | 2026-11-04 |
+| T12.3 | Step3 tune display + Apply & regenerate | DONE | Step3.vue adjust box + apply dose/regenerate | 2026-11-04 |
+| T12.4 | Tests 77/77 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
+
+## Wave 13 — C6c Full Matrix (moka/tubruk/aeropress-ice)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T13.1 | Selector 8 mode | DONE | Step1.vue +aeropress-ice/moka/tubruk | 2026-11-04 |
+| T13.2 | Moka engine (fine 350, 5min, target body/balance) | DONE | modifiers+immersion branch, e2e 210ml | 2026-11-04 |
+| T13.3 | Tubruk engine (450, boil+settle, clean→balance) | DONE | modifiers+branch, e2e 240ml | 2026-11-04 |
+| T13.4 | Aeropress-ice (90s press over 40% ice, 2 filter) | DONE | steep branch + ice_split gate | 2026-11-04 |
+| T13.5 | Validator bands moka/tubruk + no-bloom skip | DONE | validator.ts 3 bands | 2026-11-04 |
+| T13.6 | Tests 89/89 + typecheck + graph low | DONE | vitest 15 files | 2026-11-04 |
+
+## Wave 15 — Step2 Stale/Timeout Fix
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T15.1 | Stale badge + Clear stale recipe | DONE | Step2.vue fresh flag + clearRecipe store | 2026-11-04 |
+| T15.2 | Explicit 90s AbortController timeout | DONE | Step2.vue ctrl+generating state | 2026-11-04 |
+| T15.3 | Tests 92/92 + typecheck + graph low | DONE | steps.test.ts 3 tests baru | 2026-11-04 |
+
+## Wave 16 — LLM Gateway Hang (response_format)
+| ID | Task | Status | Evidence | Date |
+|----|------|--------|----------|------|
+| T16.1 | Hapus response_format json_object (gateway hang) | DONE | llm.ts, smoke: recipe-body 30s kosong | 2026-11-04 |
+| T16.2 | Timeout 60s→120s + max_tokens + raw-JSON prompt | DONE | llm.ts, hot LLM 18s status llm | 2026-11-04 |
+| T16.3 | parseRecipeJson strip markdown fence | DONE | llm.ts | 2026-11-04 |
+| T16.4 | llmShapeErrors sadar cold (temp 0) | DONE | recipe.ts brew_mode param | 2026-11-04 |
+| T16.5 | Tests 92/92 + typecheck | DONE | vitest 15 files | 2026-11-04 |
 
 ## References
 - Sonar props: `Herd/hitung-swdkllj/sonar-project.properties`.

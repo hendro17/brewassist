@@ -7,3 +7,17 @@ coverage/
 .opencode/
 .gitnexus/parse-cache/
 .gitnexus/parsedfile-cache/
+
+.playwright-mcp/
+# local debug output (playwright MCP) — never commit
+.taste-skill/
+# local AI IDE skill directories & sensitive files
+.agents/
+.kiro/
+.openclaude/
+.qoder/
+.trae/
+.zcode/
+*.pem
+*.key
+credentials.json

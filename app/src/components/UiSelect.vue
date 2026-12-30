@@ -1,13 +1,13 @@
 <template>
   <SelectRoot :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)">
-    <SelectTrigger :id="id" :aria-label="label" class="border p-2 w-full flex justify-between items-center bg-white">
+    <SelectTrigger :id="id" :aria-label="label" class="field-input flex justify-between items-center text-left">
       <SelectValue :placeholder="placeholder" />
-      <span aria-hidden="true">▾</span>
+      <span aria-hidden="true" class="text-stone-400">▾</span>
     </SelectTrigger>
     <SelectPortal>
-      <SelectContent class="bg-white border shadow-md z-50 max-h-60 overflow-auto">
-        <SelectViewport>
-          <SelectItem v-for="o in options" :key="o" :value="o" class="p-2 cursor-pointer data-[highlighted]:bg-gray-100">
+      <SelectContent class="bg-white border border-stone-200 shadow-lg rounded-xl z-50 max-h-60 overflow-auto min-w-[var(--radix-select-trigger-width)]">
+        <SelectViewport class="p-1">
+          <SelectItem v-for="o in options" :key="o" :value="o" class="px-3 py-2.5 rounded-lg cursor-pointer text-sm data-[highlighted]:bg-stone-100 data-[state=checked]:font-semibold">
             <SelectItemText>{{ o }}</SelectItemText>
           </SelectItem>
         </SelectViewport>

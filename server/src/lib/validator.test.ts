@@ -34,4 +34,58 @@ describe('validateRecipe KB gates', () => {
     expect(r.ok).toBe(false)
     expect(r.errors[0]).toContain('grind')
   })
+
+  it('rejects ice-flash with broken split flag', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'ice-flash', ice_split_ok: false } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('ice flash split')
+  })
+
+  it('accepts ice-flash with ok split flag', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'ice-flash', ice_split_ok: true } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('accepts cold-brew 1:10 no bloom/temp', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 0, ratio: 10, bloom_mult: 0, bloom_s: 0, grind_um: 1100, brew_mode: 'cold-brew' } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects cold-brew wrong grind band', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 0, ratio: 10, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'cold-brew' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('cold-brew grind')
+  })
+
+  it('accepts french-press coarse 1000', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, grind_um: 1000, brew_mode: 'french-press' } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects moka coarse 700 (must be 300-400)', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 91, ratio: 14, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'moka' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('moka grind')
+  })
+
+  it('accepts moka fine 350', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 91, ratio: 14, bloom_mult: 0, bloom_s: 0, grind_um: 350, brew_mode: 'moka' } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects tubruk wrong grind band', () => {
+    const r = validateRecipe({}, { mods: { temp_c: 92, ratio: 16, bloom_mult: 0, bloom_s: 0, grind_um: 700, brew_mode: 'tubruk' } })
+    expect(r.ok).toBe(false)
+    expect(r.errors[0]).toContain('tubruk grind')
+  })
+
+  it('accepts aeropress-ice with ok split', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'aeropress-ice', ice_split_ok: true } })
+    expect(r.ok).toBe(true)
+  })
+
+  it('rejects aeropress-ice with invalid split', () => {
+    const r = validateRecipe({}, { mods: { ...goodRecipe.mods, brew_mode: 'aeropress-ice', ice_split_ok: false } })
+    expect(r.ok).toBe(false)
+  })
 })
