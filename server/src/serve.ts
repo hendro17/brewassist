@@ -4,10 +4,11 @@ import app from './index.js'
 
 const port = Number(process.env.PORT ?? 3000)
 const host = process.env.HOST ?? '127.0.0.1'
+const urlHost = host.includes(':') ? `[${host}]` : host
 const MAX_BODY_BYTES = 64 * 1024
 
 createServer(async (req, res) => {
-  const url = `http://${host}:${port}${req.url}`
+  const url = `http://${urlHost}:${port}${req.url}`
   const ac = new AbortController()
   res.on('close', () => {
     if (!res.writableEnded) ac.abort()

@@ -15,9 +15,9 @@
       </button>
       <RouterLink to="/s3" class="px-4 py-3 border border-stone-300 rounded-xl bg-white font-medium">→ Taste</RouterLink>
     </div>
-    <div v-if="generating" class="h-1.5 rounded-full bg-stone-200 overflow-hidden" role="status" aria-label="Generating recipe">
-      <div class="h-full w-1/2 bg-amber-500 rounded-full animate-pulse"></div>
-    </div>
+    <output v-if="generating" class="block h-1.5 rounded-full bg-stone-200 overflow-hidden" aria-label="Generating recipe">
+      <span class="block h-full w-1/2 bg-amber-500 rounded-full animate-pulse"></span>
+    </output>
     <p v-if="genError" role="alert" class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{{ genError }}</p>
     <p v-if="s.recipe && !fresh && !genError" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
       Stale recipe from a previous session.
@@ -71,9 +71,12 @@
         <h2 class="font-bold">⏱ Brew timer</h2>
         <p class="font-mono text-sm tabular-nums" aria-live="polite">{{ fmt(elapsed) }} / {{ fmt(total) }}</p>
       </div>
-      <div class="h-2.5 rounded-full bg-stone-100 mt-2 overflow-hidden" role="progressbar" :aria-valuenow="pct" aria-valuemin="0" aria-valuemax="100" :aria-label="`Brew progress ${pct} percent`">
-        <div class="timer-bar h-full bg-stone-900 rounded-full" :style="{ width: pct + '%' }"></div>
-      </div>
+      <progress
+        :value="pct"
+        :max="100"
+        :aria-label="`Brew progress ${pct} percent`"
+        class="timer-bar w-full h-2.5 rounded-full mt-2 accent-stone-900"
+      >{{ pct }}%</progress>
       <p class="text-sm mt-1 text-stone-600 capitalize" aria-live="polite">{{ state }}</p>
       <ol class="text-sm mt-3 space-y-1.5">
         <li
@@ -196,8 +199,7 @@ const cues = computed(() => {
   }
   return list.sort((a, b) => a.t_ms - b.t_ms)
 })
-const { elapsed, state, nextPour: next, nextCue, start, pause, reset, beep } = useBrewTimer(pours, total, cues)
-void next
+const { elapsed, state, nextCue, start, pause, reset, beep } = useBrewTimer(pours, total, cues)
 // Active phase: bloom row (t=0) is current from start until bloom ends,
 // then each pour window until the next one begins.
 // Prep rows (ice in server) are never current — they happen before Start.

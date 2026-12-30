@@ -2,19 +2,24 @@ import { defineStore } from 'pinia'
 
 const LS_KEY = 'brewassist-state'
 
-function loadLs(): { inputs: any; recipe: any; feedback: any } {
+function loadLs(): { inputs: any; recipe: any; feedback: any; tune_hint: string | null } {
   try {
     const raw = localStorage.getItem(LS_KEY)
-    if (!raw) return { inputs: {}, recipe: null, feedback: null }
+    if (!raw) return { inputs: {}, recipe: null, feedback: null, tune_hint: null }
     const p = JSON.parse(raw)
-    return { inputs: p.inputs ?? {}, recipe: p.recipe ?? null, feedback: p.feedback ?? null }
+    return {
+      inputs: p.inputs ?? {},
+      recipe: p.recipe ?? null,
+      feedback: p.feedback ?? null,
+      tune_hint: typeof p.tune_hint === 'string' ? p.tune_hint : null,
+    }
   } catch {
-    return { inputs: {}, recipe: null, feedback: null }
+    return { inputs: {}, recipe: null, feedback: null, tune_hint: null }
   }
 }
 
 export const useBrewStore = defineStore('brew', {
-  state: () => ({ step: 1, tune_hint: null as string | null, ...loadLs() }),
+  state: () => ({ step: 1, ...loadLs() }),
   actions: {
     persist() {
       try {

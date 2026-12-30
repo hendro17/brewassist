@@ -88,4 +88,25 @@ function getSessionId(): string {
 }
 async function save(){ saveError.value=''; saving.value = true; const fb = {...f, saved_at: new Date().toISOString()}; s.setFeedback(fb); try { const res = await fetch('/api/brews', { method:'POST', headers:{'Content-Type':'application/json', 'X-Brew-Session': getSessionId()}, body: JSON.stringify({ inputs: s.inputs, recipe: s.recipe, feedback: fb }) }); const data = await res.json(); if (!res.ok) { saveError.value = Array.isArray(data?.error) ? data.error.join('; ') : `Save failed (${res.status})`; return } adjust.value = data.adjust; saved.value = true; savedMsg.value = `Saved to server (brew #${data.id}) — survives refresh.` } catch { saved.value = true; savedMsg.value = 'Saved locally — survives refresh.' } finally { saving.value = false } }
 // BUGFIX: previously only delta.dose_g was applied, so under/over tunes (grind_um/temp_c) silently did nothing.
-function apply(){ if (!adjust.value || adjust.value.tune === 'met') return; const d = adjust.value.delta ?? {}; const next: any = { ...s.inputs }; let hint = ''; if (Number.isFinite(Number(d.dose_g))) { next.dose_g = Math.min(60, Math.max(1, Number(next.dose_g ?? 15) + Number(d.dose_g))); } if (Number.isFinite(Number(d.grind_um))) { next.tune_grind_steps = Number(d.grind_um); hint += `Grind ${Number(d.grind_um) > 0 ? '1 step coarser' : '1 step finer'}. ` } if (Number.isFinite(Number(d.temp_c))) { next.tune_temp_c = Number(d.temp_c); hint += `Temp ${d.temp_c}°C. ` } hint += adjust.value.next_tune_hint ?? ''; s.setInputs(next); s.setTuneHint(hint.trim()); r.push('/s2') }</script>
+function apply() {
+  if (!adjust.value || adjust.value.tune === 'met') return
+  const d = adjust.value.delta ?? {}
+  const next: any = { ...s.inputs }
+  let hint = ''
+  if (Number.isFinite(Number(d.dose_g))) {
+    next.dose_g = Math.min(60, Math.max(1, Number(next.dose_g ?? 15) + Number(d.dose_g)))
+  }
+  if (Number.isFinite(Number(d.grind_um))) {
+    next.tune_grind_steps = Number(next.tune_grind_steps ?? 0) + Number(d.grind_um)
+    hint += `Grind ${Number(d.grind_um) > 0 ? '1 step coarser' : '1 step finer'}. `
+  }
+  if (Number.isFinite(Number(d.temp_c))) {
+    next.tune_temp_c = Number(next.tune_temp_c ?? 0) + Number(d.temp_c)
+    hint += `Temp ${d.temp_c}°C. `
+  }
+  hint += adjust.value.next_tune_hint ?? ''
+  s.setInputs(next)
+  s.setTuneHint(hint.trim())
+  r.push('/s2')
+}
+</script>

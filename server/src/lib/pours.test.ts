@@ -89,4 +89,10 @@ describe('buildEngineRecipe deterministic pours', () => {
     const r = buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 10, temp_c: 0, brew_mode: 'cold-drip' })
     expect(r.total_time).toBe('3h 30m')
   })
+
+  it('formats short immersion steeps as MM:SS', () => {
+    expect(buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 92, brew_mode: 'french-press' }).total_time).toBe('04:00')
+    expect(buildEngineRecipe({ dose_g: 15, target: 'body' }, { ratio: 14, temp_c: 91, brew_mode: 'moka' }).total_time).toBe('05:00')
+    expect(buildEngineRecipe({ dose_g: 15, target: 'balance' }, { ratio: 16, temp_c: 92, brew_mode: 'aeropress-ice' }).total_time).toBe('01:30')
+  })
 })

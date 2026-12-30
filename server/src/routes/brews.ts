@@ -29,18 +29,16 @@ function validateFeedback(fb: any): { ok: true; scores: number[] | null } | { ok
   return { ok: true, scores }
 }
 
-function storeRow(sessionId: string, row: any) {
+function storeRow(sessionId: string, row: any): boolean {
   let list = sessions.get(sessionId)
   if (!list) {
-    if (sessions.size >= MAX_SESSIONS) {
-      const oldest = sessions.keys().next().value
-      if (oldest) sessions.delete(oldest)
-    }
+    if (sessions.size >= MAX_SESSIONS) return false
     list = []
     sessions.set(sessionId, list)
   }
   if (list.length >= MAX_BREWS_PER_SESSION) list.shift()
   list.push(row)
+  return true
 }
 
 export const brewsRoute = new Hono()
@@ -64,7 +62,9 @@ export const brewsRoute = new Hono()
     if (Buffer.byteLength(JSON.stringify(row), 'utf8') > MAX_ROW_BYTES) {
       return c.json({ error: ['brew payload too large'] }, 413)
     }
-    storeRow(sessionId, row)
+    if (!storeRow(sessionId, row)) {
+      return c.json({ error: ['session capacity reached'] }, 429)
+    }
     return c.json(row)
   })
   .get('/', (c) => {

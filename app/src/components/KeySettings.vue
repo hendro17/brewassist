@@ -30,7 +30,7 @@
           <button type="button" @click="test" :disabled="busy" class="px-4 py-2.5 border border-stone-300 rounded-xl bg-white font-medium disabled:opacity-50">Test default</button>
         </div>
       </form>
-      <p v-if="msg" role="status" class="text-sm mt-2 rounded-lg p-2" :class="msgOk ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'">{{ msg }}</p>
+      <output v-if="msg" class="block text-sm mt-2 rounded-lg p-2" :class="msgOk ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'">{{ msg }}</output>
       <ul class="text-sm mt-2 space-y-1.5">
         <li v-for="k in keys" :key="k.label" class="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
           <span class="flex-1 truncate"><strong>{{ k.label }}</strong> <span class="text-stone-500">· {{ k.model }}</span></span>
@@ -138,9 +138,4 @@ function remove(label: string) {
   keys.value = keys.value.filter((x) => x.label !== label)
   persist()
 }
-
-function getDefaultKey(): Key | null {
-  return keys.value.find((k) => k.is_default) ?? null
-}
-void getDefaultKey
 </script>

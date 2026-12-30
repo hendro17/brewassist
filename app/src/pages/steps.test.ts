@@ -288,6 +288,13 @@ describe('Step3 save badge', () => {
     expect(store.inputs.tune_temp_c).toBe(1)
     expect(store.inputs.dose_g).toBe(16)
     expect(store.tune_hint).toContain('1 step finer')
+    // second apply accumulates deltas instead of overwriting, and loadSaved preserves tune_hint
+    applyBtn.click()
+    await new Promise((r) => setTimeout(r, 10))
+    expect(store.inputs.tune_grind_steps).toBe(-2)
+    expect(store.inputs.tune_temp_c).toBe(2)
+    store.loadSaved()
+    expect(store.tune_hint).toContain('1 step finer')
     cleanup()
   })
 
@@ -300,8 +307,9 @@ describe('Step3 save badge', () => {
 
     const { default: Step1 } = await import('../pages/Step1.vue')
     const s1 = mount(Step1)
-    const iceBtn = [...s1.el.querySelectorAll('button')].find((b) => b.textContent?.includes('Ice flash'))!
-    iceBtn.click()
+    const iceRadio = s1.el.querySelector('input[type="radio"][value="ice-flash"]') as HTMLInputElement
+    iceRadio.checked = true
+    iceRadio.dispatchEvent(new Event('change'))
     await new Promise((r) => setTimeout(r, 0))
     expect(s1.el.textContent).toContain('flash-chill')
     // exercise text input bindings on Step1

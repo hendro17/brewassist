@@ -67,22 +67,19 @@
       <fieldset class="bg-white border border-stone-200 rounded-2xl p-4 space-y-3 shadow-sm">
         <legend class="font-bold px-3 py-0.5 bg-stone-900 text-white text-sm rounded-full">🎯 Goal</legend>
         <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Brew mode">
-          <button
+          <label
             v-for="m in BREW_MODES"
             :key="m.value"
-            type="button"
-            role="radio"
-            :aria-checked="f.brew_mode === m.value"
-            @click="f.brew_mode = m.value"
             :class="[
-              'rounded-xl border px-2 py-2.5 text-sm font-medium transition',
+              'rounded-xl border px-2 py-2.5 text-sm font-medium transition text-center cursor-pointer select-none',
               f.brew_mode === m.value
                 ? 'border-stone-900 bg-stone-900 text-white shadow'
                 : 'border-stone-300 bg-white text-stone-700 active:bg-stone-100',
             ]"
           >
+            <input type="radio" class="sr-only" name="brew-mode" :value="m.value" v-model="f.brew_mode" />
             <span aria-hidden="true">{{ m.icon }}</span> {{ m.label }}
-          </button>
+          </label>
         </div>
         <p class="text-xs text-stone-600 leading-relaxed"><strong>{{ modeTitle }}:</strong> {{ modeHint }}</p>
         <div class="grid grid-cols-2 gap-3">

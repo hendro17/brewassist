@@ -18,6 +18,7 @@ const VALID_MODES = new Set(['hot', 'ice-flash', 'french-press', 'cold-brew', 'c
 const MODE_GRIND: Record<string, number> = {
   'french-press': 1000, 'cold-brew': 1100, 'cold-drip': 800, moka: 350, tubruk: 450,
 }
+const NO_BLOOM_MODES = new Set(['cold-brew', 'cold-drip', 'moka', 'tubruk'])
 
 function ownGet<T>(map: Record<string, T>, key: unknown): T | undefined {
   if (typeof key !== 'string') return undefined
@@ -43,43 +44,56 @@ function resolveAxis(brewMode: string, target: unknown) {
   return ownGet(AXIS_RULES, target) ?? AXIS_RULES.balance
 }
 
-export function computeModifiers(i: any) {
-  const age_days = resolveAgeDays(i.roast_date)
-  let grind_um = 700
-  let bloom_s = 35
-  let temp = ownGet(ROAST_TEMP, i.roast_level) ?? 92
+function applyAltitude(alt: number | null, state: { grind_um: number; temp: number; bloom_s: number }) {
+  if (alt === null) return
+  if (alt > 1370) { state.grind_um -= 60; state.temp += 1; state.bloom_s += 15; return }
+  if (alt >= 1200) { state.grind_um -= 30; state.bloom_s += 10; return }
+  if (alt < 1000) { state.grind_um += 60; state.temp -= 1 }
+}
 
-  const alt = parseAltitude(i.altitude_masl)
-  if (alt !== null && alt > 1370) { grind_um -= 60; temp += 1; bloom_s += 15 }
-  else if (alt !== null && alt >= 1200) { grind_um -= 30; bloom_s += 10 }
-  else if (alt !== null && alt < 1000) { grind_um += 60; temp -= 1 }
-
-  const brew_mode = typeof i.brew_mode === 'string' && VALID_MODES.has(i.brew_mode) ? i.brew_mode : 'hot'
-  const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
-  const immersion = brew_mode !== 'hot' && brew_mode !== 'ice-flash'
-
-  if (age_days <= 7 && !immersion) { grind_um += 60; temp -= 1 }
-  if (brew_mode === 'ice-flash' || brew_mode === 'aeropress-ice') { grind_um -= 30; temp += 1 }
+function applyModeAndTune(i: any, brew_mode: string, age_days: number, state: { grind_um: number; temp: number }) {
+  const pourOver = brew_mode === 'hot' || brew_mode === 'ice-flash'
+  if (age_days <= 7 && pourOver) { state.grind_um += 60; state.temp -= 1 }
+  if (brew_mode === 'ice-flash' || brew_mode === 'aeropress-ice') { state.grind_um -= 30; state.temp += 1 }
   const fixedGrind = ownGet(MODE_GRIND, brew_mode)
-  if (fixedGrind !== undefined) grind_um = fixedGrind
+  if (fixedGrind !== undefined) state.grind_um = fixedGrind
 
   const steps = Number(i.tune_grind_steps)
-  if (Number.isFinite(steps) && steps !== 0) grind_um += steps * 60
+  if (Number.isFinite(steps) && steps !== 0) state.grind_um += steps * 60
   const tempDelta = Number(i.tune_temp_c)
-  if (Number.isFinite(tempDelta) && tempDelta !== 0) temp += tempDelta
+  if (Number.isFinite(tempDelta) && tempDelta !== 0) state.temp += tempDelta
+
   const gb = ownGet(GRIND_BAND, brew_mode) ?? [300, 1200]
-  grind_um = Math.min(Math.max(grind_um, gb[0]), gb[1])
+  state.grind_um = Math.min(Math.max(state.grind_um, gb[0]), gb[1])
+}
 
-  const cap = ownGet(ROAST_CAP, i.roast_level) ?? [88, 94]
-  temp = Math.min(Math.max(temp, cap[0]), cap[1])
+function resolveBloom(brew_mode: string, age_days: number, baseBloomS: number, tg: { b: number; s: number }) {
+  const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
+  let bloom_mult = tg.b
+  if (NO_BLOOM_MODES.has(brew_mode)) bloom_mult = 0
+  else if (age_days <= 7) bloom_mult = 3
 
-  const tg = resolveAxis(brew_mode, i.target)
-  const ratio = cold ? 10 : tg.r
-  const noBloom = cold || brew_mode === 'moka' || brew_mode === 'tubruk'
-  const bloom_mult = noBloom ? 0 : age_days <= 7 ? 3 : tg.b
+  let bloom_s = Math.max(baseBloomS, tg.s)
   if (cold) bloom_s = 0
   else if (age_days <= 7) bloom_s = 45
-  else bloom_s = Math.max(bloom_s, tg.s)
 
-  return { age_days, grind_um, temp_c: cold ? 0 : temp, temp_cap: cap, bloom_mult, bloom_s, ratio, brew_mode }
+  return { bloom_mult, bloom_s }
+}
+
+export function computeModifiers(i: any) {
+  const age_days = resolveAgeDays(i.roast_date)
+  const state = { grind_um: 700, bloom_s: 35, temp: ownGet(ROAST_TEMP, i.roast_level) ?? 92 }
+  applyAltitude(parseAltitude(i.altitude_masl), state)
+
+  const brew_mode = typeof i.brew_mode === 'string' && VALID_MODES.has(i.brew_mode) ? i.brew_mode : 'hot'
+  applyModeAndTune(i, brew_mode, age_days, state)
+
+  const cap = ownGet(ROAST_CAP, i.roast_level) ?? [88, 94]
+  const clampedTemp = Math.min(Math.max(state.temp, cap[0]), cap[1])
+  const cold = brew_mode === 'cold-brew' || brew_mode === 'cold-drip'
+  const tg = resolveAxis(brew_mode, i.target)
+  const ratio = cold ? 10 : tg.r
+  const { bloom_mult, bloom_s } = resolveBloom(brew_mode, age_days, state.bloom_s, tg)
+
+  return { age_days, grind_um: state.grind_um, temp_c: cold ? 0 : clampedTemp, temp_cap: cap, bloom_mult, bloom_s, ratio, brew_mode }
 }

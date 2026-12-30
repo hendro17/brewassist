@@ -27,6 +27,7 @@ describe('validateBaseUrl SSRF guards', () => {
       'http://127.0.0.1:11434',
       'http://127.0.0.2:8080',
       'http://[::1]:11434',
+      'http://[0:0:0:0:0:0:0:1]:11434',
       'http://[::ffff:127.0.0.1]:11434',
       'http://0.0.0.0:3000',
       'http://gateway.local:8000',
@@ -51,6 +52,7 @@ describe('validateBaseUrl SSRF guards', () => {
       'http://[64:ff9b::1]/v1',
       'http://[fc00::1]/v1',
       'http://[::ffff:169.254.169.254]/latest',
+      'http://[0:0:0:0:0:ffff:a9fe:a9fe]/latest',
       'http://[::]/v1',
       'http://api.internal:8000',
     ]) {
@@ -64,14 +66,20 @@ describe('validateBaseUrl SSRF guards', () => {
     expect(validateBaseUrl('http://localhost:11434').ok).toBe(true)
     expect(validateBaseUrl('http://[::1]:11434').ok).toBe(true)
     expect(isLoopbackHost('[::1]')).toBe(true)
+    expect(isLoopbackHost('::ffff:127.0.0.1')).toBe(true)
+    expect(isLoopbackHost('0:0:0:0:0:0:0:1')).toBe(true)
     expect(isPrivateOrMetaIp('169.254.169.254')).toBe(true)
+    expect(isPrivateOrMetaIp('::ffff:169.254.169.254')).toBe(true)
+    expect(isPrivateOrMetaIp('0:0:0:0:0:ffff:a9fe:a9fe')).toBe(true)
+    expect(isPrivateOrMetaIp('2606:4700:4700::1111')).toBe(false)
   })
 })
 
 describe('assertSafeDns, composeSignal, and readTextBounded', () => {
-  it('blocks domains resolving to private or loopback IPs', async () => {
+  it('blocks domains resolving to private/loopback IPs and fails closed on empty DNS', async () => {
     expect(await assertSafeDns('rebind.test', async () => ['169.254.169.254'])).toContain('private or metadata')
     expect(await assertSafeDns('local.test', async () => ['127.0.0.1'])).toContain('ALLOW_LOCAL_LLM')
+    expect(await assertSafeDns('missing.test', async () => [])).toContain('DNS resolution failed')
     expect(await assertSafeDns('pub.test', async () => ['93.184.216.34'])).toBeNull()
     expect(await assertSafeDns('169.254.169.254')).toContain('private or metadata')
   })
@@ -88,9 +96,9 @@ describe('assertSafeDns, composeSignal, and readTextBounded', () => {
   it('truncates streamed response bodies at maxBytes and handles mock responses without body', async () => {
     const big = new Response('a'.repeat(500))
     const text = await readTextBounded(big, 100)
-    expect(text.length).toBe(100)
+    expect(text).toHaveLength(100)
 
     const mockRes = { text: async () => 'b'.repeat(50) } as unknown as Response
-    expect((await readTextBounded(mockRes, 20)).length).toBe(20)
+    expect(await readTextBounded(mockRes, 20)).toHaveLength(20)
   })
 })
